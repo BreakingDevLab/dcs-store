@@ -33,14 +33,12 @@
     .header-cart-btn:hover{background:rgba(255,255,255,0.14)}
     .header-orders-btn{background:transparent;border:none;color:#fff;display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:700;font-size:.9rem}
     .orders-badge{background:#ef4444;color:#fff;padding:.15rem .5rem;border-radius:999px;font-size:.75rem;font-weight:900}
-    
     .hero-banner-container{max-width:1160px;margin:1.5rem auto 0;padding:0 1rem}
     .hero-banner{position:relative;width:100%;height:240px;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border);background:#0f172a}
     .hero-banner-img{width:100%;height:100%;object-fit:cover;filter:brightness(.82);transition:transform .5s ease}
     .hero-banner:hover .hero-banner-img{transform:scale(1.02)}
     .hero-banner-overlay{position:absolute;inset:0;background:linear-gradient(to top, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0.5) 60%, rgba(15,23,42,0.15) 100%);display:flex;flex-direction:column;justify-content:flex-end;padding:1.75rem;color:#fff}
     .hero-tag{align-self:flex-start;background:rgba(217,119,6,0.95);padding:.3rem .85rem;border-radius:20px;font-weight:800;font-size:.75rem;box-shadow:0 4px 12px rgba(217,119,6,0.3);margin-bottom:.5rem}
-    
     .special-spotlight-banner {
       background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
       border: 2px solid #ef4444;
@@ -64,7 +62,6 @@
       animation: rotateGlow 8s linear infinite; pointer-events: none;
     }
     @keyframes rotateGlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
     .container{max-width:1160px;margin:1.75rem auto;padding:0 1rem;display:grid;grid-template-columns:1fr;gap:1.5rem}
     @media(min-width:920px){.container{grid-template-columns:340px 1fr}}
     .card{background:var(--card-bg);border-radius:var(--radius);padding:1.25rem;border:1px solid var(--border);box-shadow:var(--shadow);color:var(--primary)}
@@ -83,10 +80,8 @@
     .dropdown-content-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.1rem;padding:1.25rem;background:#f8fafc}
     .item-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.03);transition:transform .2s,box-shadow .2s}
     .item-card:hover{transform:translateY(-3px);box-shadow:0 12px 25px rgba(0,0,0,0.08)}
-    
     .item-card.shining-special{border:2px solid #ef4444; box-shadow:0 0 25px rgba(239,68,68,0.4); animation:pulseSpecial 2s infinite;}
     @keyframes pulseSpecial{0%{box-shadow:0 0 15px rgba(239,68,68,0.3); transform: scale(1);} 50%{box-shadow:0 0 35px rgba(239,68,68,0.65); transform: scale(1.02);} 100%{box-shadow:0 0 15px rgba(239,68,68,0.3); transform: scale(1);}}
-
     .item-img-container{width:100%;height:140px;overflow:hidden;background:#e2e8f0;position:relative}
     .item-img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
     .item-details{padding:1rem;display:flex;flex-direction:column;justify-content:space-between;flex:1}
@@ -228,7 +223,6 @@
         <div id="category-filter-chips" style="display:flex; gap:0.6rem; margin-top:1rem; flex-wrap:wrap;"></div>
       </div>
 
-      <!-- FEATURED PRODUCTS SECTION -->
       <div id="featured-products-container" class="card" style="margin-bottom:1.5rem; padding:1.25rem; background:linear-gradient(135deg, #fffbeb 0%, #ffffff 100%); border:1px solid #fde68a;">
         <div class="card-title" style="margin-bottom:0.85rem;">🔥 Most Popular</div>
         <div id="featured-products-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem;"></div>
@@ -238,7 +232,6 @@
     </main>
   </div>
 
-  <!-- COMBO UPSELL MODAL -->
   <div id="upsell-modal" class="modal-overlay">
     <div class="modal-content" style="text-align:center;">
       <div style="font-size:2.5rem; margin-bottom:0.5rem;">🥤</div>
@@ -263,13 +256,10 @@
     </div>
     <div class="cart-body">
       <div id="cart-list"></div>
-      
-      <!-- CART RECOMMENDATIONS -->
       <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border);">
         <h4 style="font-size:0.9rem; font-weight:800; color:var(--primary); margin-bottom:0.75rem;">💡 You may also like</h4>
         <div id="cart-recommendations-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem;"></div>
       </div>
-
       <div style="margin-top:1.25rem;">
         <div id="redemption-banner" style="background:#fef3c7; border:1px solid #f59e0b; padding:0.75rem; border-radius:10px; font-size:0.85rem; margin-bottom:0.75rem; display:none;">
           ⭐ You have <strong>1,000+ points</strong>! You can redeem R20 off this order!
@@ -324,10 +314,10 @@
     <div id="live-tracker-body"></div>
   </div>
 
- <script>
+  <script>
     const SHARED_KEY = 'davidsonville_app_state_v15';
     const SUPABASE_URL = 'https://qbmszgddepljxqxynyxv.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFibXN6Z2RkZXBsanhxeHlueXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODUzMzcsImV4cCI6MjEwNjE2MTMzN30.Xn96bQzIKht44_6IYTkXMY6wk3sT2uf2IJtbOhW1WgU'; // <--- Replace this line and the lines around it
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFibXN6Z2RkZXBsanhxeHlueXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODUzMzcsImV4cCI6MjEwNjE2MTMzN30.Xn96bQzIKht44_6IYTkXMY6wk3sT2uf2IJtbOhW1WgU';
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false },
@@ -476,7 +466,6 @@
       if (stage === 'preparing' || stage === 'kitchen-prep') { msg = '🔥 Your order is being prepared!'; chimeType = 'preparing'; }
       else if (stage === 'ready' || stage === 'ready-for-pick-up') { msg = '✅ Your order is ready for collection!'; chimeType = 'ready'; }
       else if (stage === 'completed' || stage === 'order-completed') { msg = '⭐ Thank you for shopping with Davidsonville Community Store!'; chimeType = 'completed'; }
-      
       const existing = document.getElementById('status-toast');
       if (existing) existing.remove();
       const toast = document.createElement('div');
@@ -516,10 +505,9 @@
       };
       const oid = order.id || order.order_id;
       let notesHtml = order.instructions || order.notes ? '<div style="font-size:.72rem; background:#fffbeb; padding:.25rem .5rem; border-left:3px solid var(--brand); margin-bottom:.4rem; border-radius:4px"><strong>Notes:</strong> ' + (order.instructions || order.notes) + '</div>' : '';
-      let btnHtml = isFailedOrCancelled ? 
+      let btnHtml = isFailedOrCancelled ?
         '<button onclick="resubmitOrderFromSlip(\'' + oid + '\')" style="font-size:.72rem; font-weight:800; padding:.35rem .6rem; background:#9333ea; color:#fff; border:none; border-radius:6px; cursor:pointer;">🔄 Reorder</button>' :
         '<button onclick="saveOrderAsFavorite(\'' + oid + '\')" style="font-size:.72rem; font-weight:800; padding:.35rem .6rem; background:#059669; color:#fff; border:none; border-radius:6px; cursor:pointer;">⭐ Favorite</button>';
-
       return '<div style="padding:0.85rem; border:1px solid var(--border); border-radius:10px; margin-bottom:.75rem; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.03)">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.4rem; border-bottom:1px solid var(--border); padding-bottom:.4rem;">' +
           '<div><strong style="font-size:0.85rem">Order #' + oid + '</strong><div style="font-size:0.7rem; color:var(--muted);">' + (order.date || '') + '</div></div>' +
@@ -558,7 +546,6 @@
       try {
         const { data: remoteOrders, error } = await supabaseClient
           .from('orders').select('*').eq('phone', client.phone.trim()).order('created_at', { ascending: false });
-
         if (!error && remoteOrders && remoteOrders.length > 0) {
           let prevStages = JSON.parse(localStorage.getItem('dcs_prev_stages') || '{}');
           let newStages = {};
@@ -588,7 +575,6 @@
           saveSharedState(state);
         }
       } catch (e) {}
-      
       renderTrackers();
       renderProfileData();
       renderRecentOrdersCarousel();
@@ -649,16 +635,13 @@
       const container = document.getElementById('featured-products-grid');
       const section = document.getElementById('featured-products-container');
       if (!container || !section) return;
-      
       const q = (document.getElementById('search-input')?.value || '').toLowerCase();
       const featured = catalog.filter(i => i.isFeatured && (!q || i.name.toLowerCase().includes(q)));
-      
       if (featured.length === 0) {
         section.style.display = 'none';
         return;
       }
       section.style.display = 'block';
-      
       container.innerHTML = featured.map(i => {
         const soldOut = isItemSoldOut(i.id);
         return '<div class="item-card" style="' + (soldOut ? 'opacity:0.65;' : '') + '">' +
@@ -720,7 +703,6 @@
       const box = document.getElementById('client-details');
       const btn = document.getElementById('checkout-btn');
       const now = new Date(); const isClosed = (now.getHours() >= 20 || now.getHours() < 7);
-      
       if (client) {
         if (client.points === undefined) client.points = 0;
         const pts = client.points;
@@ -728,7 +710,6 @@
         const myOrders = (state.orders || []).filter(o => cleanAndValidatePhone(String(o.phone || '')) === client.phone.trim());
         const totalOrdersCount = myOrders.length;
         const lifetimeSpend = myOrders.reduce((acc, o) => acc + Number(o.total || 0), 0);
-
         const itemFreq = {};
         myOrders.forEach(o => {
           parseOrderItems(o.items).forEach(it => {
@@ -741,33 +722,19 @@
         for (const [meal, qty] of Object.entries(itemFreq)) {
           if (qty > maxQty) { maxQty = qty; favMeal = meal; }
         }
-
         const lastOrderDate = myOrders.length > 0 ? myOrders[0].date || 'Recent' : 'No orders yet';
-
         let tierName = 'Bronze Member';
         let stars = '★★☆☆☆';
         let tierMax = 1000;
         let tierMin = 0;
-
         if (pts >= 6000) {
-          tierName = 'Platinum Member';
-          stars = '★★★★★';
-          tierMin = 6000;
-          tierMax = 10000;
+          tierName = 'Platinum Member'; stars = '★★★★★'; tierMin = 6000; tierMax = 10000;
         } else if (pts >= 3000) {
-          tierName = 'Gold Member';
-          stars = '★★★★☆';
-          tierMin = 3000;
-          tierMax = 6000;
+          tierName = 'Gold Member'; stars = '★★★★☆'; tierMin = 3000; tierMax = 6000;
         } else if (pts >= 1000) {
-          tierName = 'Silver Member';
-          stars = '★★★☆☆';
-          tierMin = 1000;
-          tierMax = 3000;
+          tierName = 'Silver Member'; stars = '★★★☆☆'; tierMin = 1000; tierMax = 3000;
         }
-
         const progressPercent = pts >= 6000 ? 100 : Math.min(100, Math.max(0, ((pts - tierMin) / (tierMax - tierMin)) * 100));
-
         box.innerHTML = '<div style="font-weight:900; font-size:1rem; margin-bottom:0.4rem; color:var(--primary);">👤 ' + client.name + '</div>' +
           '<div style="background:#fffbeb; border:1px solid #fde68a; padding:0.6rem; border-radius:10px; margin-bottom:0.6rem;">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.2rem;">' +
@@ -784,7 +751,6 @@
           '<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>🔥 Favourite Meal:</span> <strong style="max-width:150px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + favMeal + '">' + favMeal + '</strong></div>' +
           '<div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;"><span>✅ Last Order:</span> <strong>' + lastOrderDate + '</strong></div>' +
           '<button onclick="logoutClient()" style="background:#dc2626;color:#fff;border:none;margin-top:.4rem;font-size:.75rem;font-weight:700;padding:.3rem .6rem;border-radius:6px;cursor:pointer;width:100%;">Logout</button>';
-
         document.getElementById('login-panel').style.display = 'none';
         document.getElementById('registration-panel').style.display = 'none';
         document.getElementById('order-history-panel').style.display = 'block';
@@ -844,27 +810,19 @@
     }
 
     function addToCart(id) {
-      if (isItemSoldOut(id)) {
-        alert('Sorry, this item is currently sold out.');
-        return;
-      }
+      if (isItemSoldOut(id)) { alert('Sorry, this item is currently sold out.'); return; }
       const item = catalog.find(i => i.id === id);
       if (!item) return;
-
       if (item.category === 'Chicken Combos' || item.isChickenCombo || item.name.includes('CHICKEN') || item.name.includes('WINGS')) {
         pendingUpsellItem = item;
         document.getElementById('upsell-modal').style.display = 'flex';
         return;
       }
-
       addItemToCartDirect(item);
     }
 
     function addItemToCartDirect(item) {
-      if (isItemSoldOut(item.id)) {
-        alert('Sorry, ' + item.name + ' is currently sold out.');
-        return;
-      }
+      if (isItemSoldOut(item.id)) { alert('Sorry, ' + item.name + ' is currently sold out.'); return; }
       const ex = cart.find(c => c.id === item.id);
       if (ex) ex.qty += 1; else cart.push({ ...item, qty: 1 });
       localStorage.setItem('dcs_cart', JSON.stringify(cart));
@@ -883,9 +841,7 @@
     }
 
     function declineUpsell() {
-      if (pendingUpsellItem) {
-        addItemToCartDirect(pendingUpsellItem);
-      }
+      if (pendingUpsellItem) { addItemToCartDirect(pendingUpsellItem); }
       closeUpsellModal();
     }
 
@@ -896,14 +852,9 @@
 
     function updateCartItemQty(index, change) {
       if (cart[index]) {
-        if (change > 0 && isItemSoldOut(cart[index].id)) {
-          alert('Sorry, this item just sold out.');
-          return;
-        }
+        if (change > 0 && isItemSoldOut(cart[index].id)) { alert('Sorry, this item just sold out.'); return; }
         cart[index].qty += change;
-        if (cart[index].qty <= 0) {
-          cart.splice(index, 1);
-        }
+        if (cart[index].qty <= 0) { cart.splice(index, 1); }
         localStorage.setItem('dcs_cart', JSON.stringify(cart));
         renderCart();
       }
@@ -914,7 +865,6 @@
       if (!grid) return;
       const wingsSoldOut = isItemSoldOut('cc6');
       const chipsSoldOut = isItemSoldOut('ch2');
-
       grid.innerHTML =
         `<button onclick="addRecommendation('cc6')" ${wingsSoldOut ? 'disabled' : ''} style="background:${wingsSoldOut ? '#f1f5f9' : '#f8fafc'}; opacity:${wingsSoldOut ? '0.55' : '1'}; border:1px solid var(--border); border-radius:8px; padding:0.5rem; text-align:center; cursor:${wingsSoldOut ? 'not-allowed' : 'pointer'}; font-size:0.75rem; font-weight:700;">🔥 Wings Special<br><span style="color:${wingsSoldOut ? '#dc2626' : 'var(--brand)'}">${wingsSoldOut ? 'SOLD OUT' : 'R35.00'}</span></button>` +
         `<button onclick="addRecommendation('ch2')" ${chipsSoldOut ? 'disabled' : ''} style="background:${chipsSoldOut ? '#f1f5f9' : '#f8fafc'}; opacity:${chipsSoldOut ? '0.55' : '1'}; border:1px solid var(--border); border-radius:8px; padding:0.5rem; text-align:center; cursor:${chipsSoldOut ? 'not-allowed' : 'pointer'}; font-size:0.75rem; font-weight:700;">🍟 Med Chips<br><span style="color:${chipsSoldOut ? '#dc2626' : 'var(--brand)'}">${chipsSoldOut ? 'SOLD OUT' : 'R20.00'}</span></button>` +
@@ -926,10 +876,7 @@
         const drinkItem = { id: 'drink_rec_' + Date.now(), name: '🥤 Coke (Add-on)', category: 'Drinks', price: 10, qty: 1, img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80' };
         cart.push(drinkItem);
       } else {
-        if (isItemSoldOut(itemId)) {
-          alert('Sorry, this item is currently sold out.');
-          return;
-        }
+        if (isItemSoldOut(itemId)) { alert('Sorry, this item is currently sold out.'); return; }
         const item = catalog.find(i => i.id === itemId);
         if (item) {
           const ex = cart.find(c => c.id === item.id);
@@ -957,7 +904,6 @@
       if (cart.length === 0) { list.innerHTML = '<p style="font-size:0.9rem; color:var(--muted); text-align:center; padding:1.5rem 0;">Your cart is currently empty</p>'; sum.innerHTML = ''; if (redemptionBanner) redemptionBanner.style.display = 'none'; isRedeemingPoints = false; return; }
       let sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
       let discount = isRedeemingPoints ? 20 : 0; if (discount > sub) discount = sub; let finalTotal = sub - discount;
-      
       list.innerHTML = cart.map((i, idx) => {
         const soldOutWarning = isItemSoldOut(i.id) ? '<span style="display:inline-block; background:#dc2626; color:#fff; font-size:0.65rem; font-weight:900; padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.35rem;">SOLD OUT</span>' : '';
         return '<div class="cart-row">' +
@@ -969,7 +915,6 @@
           '</div>' +
         '</div>';
       }).join('');
-
       let summaryHtml = '<div style="display:flex; justify-content:space-between; font-size:0.95rem; font-weight:600; margin-bottom:0.3rem"><span>Subtotal:</span><span>R' + sub.toFixed(2) + '</span></div>';
       if (isRedeemingPoints) summaryHtml += '<div style="display:flex; justify-content:space-between; font-size:0.95rem; font-weight:700; color:#059669; margin-bottom:0.3rem"><span>Points Discount:</span><span>-R20.00</span></div>';
       summaryHtml += '<div style="display:flex; justify-content:space-between; font-size:1.05rem; font-weight:800; border-top:1px dashed var(--border); padding-top:0.5rem; margin-top:0.3rem"><span>Total Due:</span><span style="color:var(--brand)">R' + finalTotal.toFixed(2) + '</span></div>';
@@ -983,14 +928,12 @@
       const now = new Date();
       if (now.getHours() >= 20 || now.getHours() < 7) { alert('We are closed for the evening.'); return; }
       if (!client || cart.length === 0) return;
-
       await fetchStorefrontInventory();
       const soldOutInCart = cart.filter(item => isItemSoldOut(item.id));
       if (soldOutInCart.length > 0) {
         alert('Cannot complete order because the following item(s) just sold out: ' + soldOutInCart.map(i => i.name).join(', ') + '. Please remove them from your cart.');
         return;
       }
-
       const instructions = document.getElementById('special-instructions').value.trim();
       const sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
       let discountApplied = isRedeemingPoints && client.points >= 1000 ? 20 : 0;
@@ -1018,11 +961,11 @@
       postOrderToSupabase(newOrder);
       cart = []; localStorage.removeItem('dcs_cart'); isRedeemingPoints = false;
       document.getElementById('special-instructions').value = '';
-      toggleCartDrawer(); 
-      renderCart(); 
+      toggleCartDrawer();
+      renderCart();
       renderProfileData();
       renderTrackers();
-      renderOrderHistory(); 
+      renderOrderHistory();
       renderRecentOrdersCarousel();
       showOrderPlacedNotification(newOrder.id); showDigitalReceipt(newOrder);
     }
@@ -1040,7 +983,7 @@
       const earned = order.earnedPoints !== undefined ? order.earnedPoints : Math.floor(finalTot / 100) * 5;
       const current = order.currentPoints !== undefined ? order.currentPoints : (client ? client.points : earned);
       let discountRowHtml = disc > 0 ? '<div class="receipt-row" style="color:#059669; font-weight:700;"><span>Points Discount (R20):</span><span>-R' + disc.toFixed(2) + '</span></div>' : '';
-      document.getElementById('receipt-details-container').innerHTML = 
+      document.getElementById('receipt-details-container').innerHTML =
         '<div class="receipt-box"><div style="text-align:center; font-weight:900; font-size:1.15rem; margin-bottom:2px;">DAVIDSONVILLE COMMUNITY STORE</div>' +
         '<div style="text-align:center; font-size:0.78rem; color:#64748b; margin-bottom:2px;">3 Wagenaar St, Davidsonville</div>' +
         '<div style="font-size:0.8rem; border-bottom:1px dashed #cbd5e1; padding-bottom:8px; margin-bottom:10px;">' +
@@ -1073,8 +1016,8 @@
       state.orders.unshift(o); saveSharedState(state); postOrderToSupabase(o);
       renderProfileData();
       renderTrackers();
-      renderOrderHistory(); 
-      renderRecentOrdersCarousel(); 
+      renderOrderHistory();
+      renderRecentOrdersCarousel();
       alert('Order resubmitted!');
     }
 
@@ -1110,18 +1053,11 @@
       const panel = document.getElementById('recent-orders-carousel-panel');
       const container = document.getElementById('recent-orders-carousel-list');
       if (!panel || !container) return;
-
       const state = getSharedState();
       const myOrders = (state.orders || []).filter(o => client && cleanAndValidatePhone(String(o.phone || '')) === client.phone.trim());
-
-      if (!client || myOrders.length === 0) {
-        panel.style.display = 'none';
-        return;
-      }
-
+      if (!client || myOrders.length === 0) { panel.style.display = 'none'; return; }
       panel.style.display = 'block';
       const recent = myOrders.slice(0, 3);
-
       container.innerHTML = recent.map(o => {
         const summaryName = parseOrderItems(o.items).map(i => `${i.qty || 1}x ${i.name || i.title}`).join(', ');
         return '<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0; border-bottom:1px dashed var(--border);">' +
@@ -1138,9 +1074,7 @@
       if (o && o.items) {
         const parsed = parseOrderItems(o.items);
         const availableItems = parsed.filter(i => !isItemSoldOut(i.id));
-        if (availableItems.length < parsed.length) {
-          alert('Note: Sold out items from that order were skipped.');
-        }
+        if (availableItems.length < parsed.length) { alert('Note: Sold out items from that order were skipped.'); }
         if (availableItems.length === 0) return;
         cart = [...availableItems];
         localStorage.setItem('dcs_cart', JSON.stringify(cart));
@@ -1154,10 +1088,10 @@
       const userPhone = cleanAndValidatePhone(client.phone);
       try { await supabaseClient.from('orders').delete().eq('phone', userPhone); } catch (e) {}
       let state = getSharedState(); state.orders = (state.orders || []).filter(o => cleanAndValidatePhone(String(o.phone || '')) !== userPhone);
-      saveSharedState(state); 
-      renderOrderHistory(); 
-      renderTrackers(); 
-      renderRecentOrdersCarousel(); 
+      saveSharedState(state);
+      renderOrderHistory();
+      renderTrackers();
+      renderRecentOrdersCarousel();
       alert('Order history cleared.');
     }
 
