@@ -1111,26 +1111,83 @@
     function closeReceiptModal() { document.getElementById('receipt-modal').style.display = 'none'; }
     function showDigitalReceiptFromId(id) { const state = getSharedState(); const o = (state.orders || []).find(x => String(x.id) === String(id)); if (o) showDigitalReceipt(o); }
 
-    function resubmitOrderFromSlip(id) {
+    async function resubmitOrderFromSlip(id) {
+      if (isSubmittingOrder) return;
       const now = new Date(); if (now.getHours() >= 20 || now.getHours() < 7) { alert('Store is closed.'); return; }
-      const state = getSharedState(); const o = (state.orders || []).find(x => String(x.id) === String(id));
-      if (!o || !confirm('Resubmit this order?')) return;
-      const soldOutItems = normalizeOrderItems(o.items).filter(it => isItemSoldOut(it.id));
-      if (soldOutItems.length > 0) {
-        alert('Cannot resubmit because ' + soldOutItems.map(i => i.name).join(', ') + ' is currently sold out.');
-        return;
-      }
-      const finalTot = Number(o.total || 0); const earned = Math.floor(finalTot / 100) * 5;
-      if (client) { if (client.points === undefined) client.points = 0; client.points += earned; localStorage.setItem('dcs_client', JSON.stringify(client)); }
-      o.id = 'DCS-' + Date.now(); o.stage = 'received'; o.timestamp = Date.now(); o.earnedPoints = earned; o.currentPoints = client ? client.points : earned;
-      state.orders.unshift(o); saveSharedState(state); postOrderToSupabase(o);
-      renderProfileData();
-      renderTrackers();
-      renderOrderHistory();
-      renderRecentOrdersCarousel();
-      alert('Order resubmitted!');
-    }
+      if (!client) { alert('Please sign in first.'); return; }
+      const state = getSharedState(); const orig = (state.orders || []).find(x => String(x.id) === String(id));
+      if (!orig || !confirm('Resubmit this order?')) return;
 
+      isSubmittingOrder = true;
+      try {
+        await fetchStorefrontInventory();
+        const normalizedItems = normalizeOrderItems(orig.items);
+        const soldOutItems = normalizedItems.filter(it => isItemSoldOut(it.id));
+        if (soldOutItems.length > 0) {
+          alert('Cannot resubmit because ' + soldOutItems.map(i => i.name).join(', ') + ' is currently sold out.');
+          return;
+        }
+
+        const formattedOrderId = (window.crypto && typeof window.crypto.randomUUID === 'function') ? ('DCS-' + window.crypto.randomUUID()) : ('DCS-' + Date.now());
+        const { data: orderRows, error: orderError } = await supabaseClient
+          .rpc('create_customer_order', {
+            p_order_id: formattedOrderId,
+            p_customer_name: client.name,
+            p_phone: client.phone,
+            p_address: client.address || '',
+            p_items: normalizedItems,
+            p_notes: orig.instructions || '',
+            p_redeem_r20: false
+          });
+
+        if (orderError || !Array.isArray(orderRows) || orderRows.length === 0) {
+          alert('Could not resubmit order: ' + (orderError ? orderError.message : 'Unknown server error'));
+          return;
+        }
+
+        const res = orderRows[0];
+        if (!res.ok) {
+          if (res.error_code === 'OUT_OF_STOCK') {
+            const unavailableList = Array.isArray(res.unavailable_items) ? res.unavailable_items.join(', ') : 'selected items';
+            alert('Sorry, these item(s) just sold out or lack stock: ' + unavailableList + '.');
+            await fetchStorefrontInventory();
+          } else {
+            alert('Could not verify reorder items (' + (res.error_code || 'ERROR') + ').');
+          }
+          return;
+        }
+
+        const verifiedItems = Array.isArray(res.verified_items) ? res.verified_items : normalizedItems;
+        client.points = Number(res.current_points || 0);
+        localStorage.setItem('dcs_client', JSON.stringify(client));
+
+        const reordered = {
+          id: res.order_id || formattedOrderId,
+          date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: Date.now(),
+          items: verifiedItems,
+          instructions: orig.instructions || '',
+          paymentMethod: orig.paymentMethod || 'Cash on Pickup',
+          subtotal: Number(res.subtotal || 0),
+          discount: Number(res.discount || 0),
+          total: Number(res.total || 0),
+          earnedPoints: Number(res.earned_points || 0),
+          currentPoints: client.points,
+          stage: 'received',
+          clientName: client.name,
+          phone: client.phone
+        };
+        state.orders.unshift(reordered);
+        saveSharedState(state);
+        renderProfileData();
+        renderTrackers();
+        renderOrderHistory();
+        renderRecentOrdersCarousel();
+        alert('Order resubmitted!');
+      } finally {
+        isSubmittingOrder = false;
+      }
+    }
     function saveOrderAsFavorite(id) {
       const state = getSharedState(); const o = (state.orders || []).find(x => String(x.id) === String(id));
       if (!o) return; const favName = prompt('Enter a label for this favorite order:', 'Order #' + o.id);
