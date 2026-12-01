@@ -1036,6 +1036,20 @@
         }
 
         const row = loyaltyRows[0];
+        const normalizedItems = normalizeOrderItems(cart);
+        const { data: stockRows, error: stockError } = await supabaseClient
+          .rpc('reserve_order_stock', { p_items: normalizedItems });
+        if (stockError) {
+          alert('Could not reserve item stock: ' + stockError.message);
+          return;
+        }
+        const stockResult = Array.isArray(stockRows) ? stockRows[0] : stockRows;
+        if (stockResult && stockResult.ok === false) {
+          const unavailableList = Array.isArray(stockResult.unavailable_items) ? stockResult.unavailable_items.join(', ') : 'selected items';
+          alert('Sorry, these item(s) just sold out or lack stock: ' + unavailableList + '.');
+          await fetchStorefrontInventory();
+          return;
+        }
         earnedPoints = Number(row.earned_points || 0);
         discountApplied = Number(row.applied_discount || 0);
         finalTotal = Math.max(0, sub - discountApplied);
@@ -1048,7 +1062,7 @@
         const formattedOrderId = (window.crypto && typeof window.crypto.randomUUID === 'function') ? ('DCS-' + window.crypto.randomUUID()) : ('DCS-' + Date.now());
         const newOrder = {
           id: formattedOrderId, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          timestamp: Date.now(), items: normalizeOrderItems(cart), instructions: instructions,
+          timestamp: Date.now(), items: normalizedItems, instructions: instructions,
           paymentMethod: document.querySelector('input[name="payment"]:checked').value,
           subtotal: sub, discount: discountApplied, total: finalTotal,
           earnedPoints: earnedPoints, currentPoints: client.points, stage: 'received',
