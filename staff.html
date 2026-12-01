@@ -259,7 +259,7 @@
 
     function getSharedState() {
       try { const stored = localStorage.getItem(SHARED_KEY); if (stored) return JSON.parse(stored); } catch (e) {}
-      return { clients: [], orders: [], outOfStock: [] };
+      return { clients: [], orders: [] };
     }
 
     function saveSharedState(state) {
@@ -284,31 +284,80 @@
     }
     window.ownerClearAuditLogs = ownerClearAuditLogs;
 
-    function toggleItemStock(itemId) {
-      let state = getSharedState();
-      if (!state.outOfStock) state.outOfStock = [];
-      const idx = state.outOfStock.indexOf(itemId);
-      if (idx > -1) state.outOfStock.splice(idx, 1);
-      else state.outOfStock.push(itemId);
-      saveSharedState(state);
+    let dbInventory = {};
+    let isUpdatingInventory = false;
+
+    async function fetchStaffInventory() {
+      if (isUpdatingInventory) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('''inventory''')
+          .select('''item_id, available''');
+        if (!error && Array.isArray(data)) {
+          const nextMap = {};
+          data.forEach(row => {
+            if (row && row.item_id) {
+              nextMap[row.item_id] = row.available !== false;
+            }
+          });
+          dbInventory = nextMap;
+        }
+      } catch (e) {
+        console.error('''Failed to load staff inventory:''', e);
+      }
       renderInventoryGrid();
+    }
+    window.fetchStaffInventory = fetchStaffInventory;
+
+    function isStaffItemSoldOut(itemId) {
+      return dbInventory[itemId] === false;
+    }
+
+    async function toggleItemStock(itemId) {
+      if (isUpdatingInventory) return;
+      isUpdatingInventory = true;
+
+      const currentlySoldOut = isStaffItemSoldOut(itemId);
+      const nextAvailable = currentlySoldOut;
+      dbInventory[itemId] = nextAvailable;
+      renderInventoryGrid();
+
+      try {
+        const { error } = await supabaseClient
+          .from('''inventory''')
+          .upsert({ item_id: itemId, available: nextAvailable }, { onConflict: '''item_id''' });
+        if (error) {
+          dbInventory[itemId] = !nextAvailable;
+          renderInventoryGrid();
+          alert('''Failed to update stock on server: ''' + error.message);
+        }
+      } catch (e) {
+        dbInventory[itemId] = !nextAvailable;
+        renderInventoryGrid();
+        console.error('''Inventory toggle error:''', e);
+      } finally {
+        isUpdatingInventory = false;
+        fetchStaffInventory();
+      }
     }
     window.toggleItemStock = toggleItemStock;
 
     function renderInventoryGrid() {
       const container = document.getElementById('inventory-items-grid');
       if (!container) return;
-      const state = getSharedState();
-      const outOfStock = state.outOfStock || [];
+
       container.innerHTML = catalogItemsRef.map(item => {
-        const isOut = outOfStock.includes(item.id);
-        return '<button onclick="window.toggleItemStock(\'' + item.id + '\')" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid ' + (isOut ? '#ef4444' : '#e2e8f0') + '; background:' + (isOut ? '#fee2e2' : '#f8fafc') + '; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:0.8rem;">' +
+        const isOut = isStaffItemSoldOut(item.id);
+        const borderCol = isOut ? '#ef4444' : '#e2e8f0';
+        const bgCol = isOut ? '#fee2e2' : '#f8fafc';
+        const badgeBg = isOut ? '#dc2626' : '#22c55e';
+        const badgeText = isOut ? 'SOLD OUT' : 'AVAILABLE';
+        return '<button onclick="window.toggleItemStock(\\'' + item.id + '\\')" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid ' + borderCol + '; background:' + bgCol + '; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:0.8rem;">' +
           '<span style="color:var(--primary);">' + item.name + '</span>' +
-          '<span style="font-size:0.7rem; padding:0.15rem 0.4rem; border-radius:6px; background:' + (isOut ? '#dc2626' : '#22c55e') + '; color:#fff;">' + (isOut ? 'SOLD OUT' : 'AVAILABLE') + '</span>' +
+          '<span style="font-size:0.7rem; padding:0.15rem 0.4rem; border-radius:6px; background:' + badgeBg + '; color:#fff;">' + badgeText + '</span>' +
         '</button>';
       }).join('');
     }
-
     function parseOrderItems(rawItems) {
       if (!rawItems) return [];
       if (Array.isArray(rawItems)) return rawItems;
