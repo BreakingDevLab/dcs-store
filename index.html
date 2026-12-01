@@ -478,12 +478,45 @@
       setTimeout(() => toast.remove(), 7000);
     }
 
-    function parseOrderItems(rawItems) {
-      if (!rawItems) return [];
-      if (Array.isArray(rawItems)) return rawItems;
-      try { const p = JSON.parse(rawItems); if (Array.isArray(p)) return p; return [p]; } catch (e) { return [{ name: rawItems, qty: 1, price: 0 }]; }
+    function resolveCatalogItemId(item) {
+      if (!item || typeof item !== 'object') return null;
+      if (item.id && catalog.some(c => String(c.id) === String(item.id))) return String(item.id);
+      if (item.id) return String(item.id);
+      const rawName = String(item.name || item.title || '').trim().toLowerCase();
+      if (!rawName) return null;
+      const exact = catalog.find(c => c.name.toLowerCase() === rawName);
+      if (exact) return exact.id;
+      const partial = catalog.find(c => rawName.includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(rawName));
+      return partial ? partial.id : null;
     }
 
+    function normalizeOrderItems(itemsInput) {
+      const list = parseOrderItems(itemsInput);
+      return list.map(item => {
+        const resolvedId = resolveCatalogItemId(item);
+        return resolvedId ? { ...item, id: resolvedId } : { ...item };
+      });
+    }
+
+    function parseOrderItems(rawItems) {
+      if (!rawItems) return [];
+      let arr = [];
+      if (Array.isArray(rawItems)) {
+        arr = rawItems;
+      } else {
+        try {
+          const p = JSON.parse(rawItems);
+          arr = Array.isArray(p) ? p : [p];
+        } catch (e) {
+          arr = [{ name: rawItems, qty: 1, price: 0 }];
+        }
+      }
+      return arr.map(it => {
+        if (!it || typeof it !== 'object') return { id: null, name: String(it || 'Item'), qty: 1, price: 0 };
+        const itemId = it.id || it.item_id || null;
+        return { ...it, id: itemId };
+      });
+    }
     function renderOrderItemsList(itemsInput) {
       const items = parseOrderItems(itemsInput);
       let html = '<ul style="list-style:none; padding:0; margin:0.25rem 0; font-size:0.78rem;">';
@@ -984,7 +1017,7 @@
       const formattedOrderId = 'DCS-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().split('-')[0].toUpperCase() : Math.random().toString(36).substring(2, 10).toUpperCase());
       const newOrder = {
         id: formattedOrderId, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        timestamp: Date.now(), items: [...cart], instructions: instructions,
+        timestamp: Date.now(), items: normalizeOrderItems(cart), instructions: instructions,
         paymentMethod: document.querySelector('input[name="payment"]:checked').value,
         subtotal: sub, discount: discountApplied, total: finalTotal,
         earnedPoints: earnedPoints, currentPoints: client.points, stage: 'received',
@@ -1038,7 +1071,7 @@
       const now = new Date(); if (now.getHours() >= 20 || now.getHours() < 7) { alert('Store is closed.'); return; }
       const state = getSharedState(); const o = (state.orders || []).find(x => String(x.id) === String(id));
       if (!o || !confirm('Resubmit this order?')) return;
-      const soldOutItems = parseOrderItems(o.items).filter(it => isItemSoldOut(it.id));
+      const soldOutItems = normalizeOrderItems(o.items).filter(it => isItemSoldOut(it.id));
       if (soldOutItems.length > 0) {
         alert('Cannot resubmit because ' + soldOutItems.map(i => i.name).join(', ') + ' is currently sold out.');
         return;
@@ -1105,7 +1138,7 @@
       const state = getSharedState();
       const o = (state.orders || []).find(x => String(x.id) === String(orderId));
       if (o && o.items) {
-        const parsed = parseOrderItems(o.items);
+        const parsed = normalizeOrderItems(o.items);
         const availableItems = parsed.filter(i => !isItemSoldOut(i.id));
         if (availableItems.length < parsed.length) { alert('Note: Sold out items from that order were skipped.'); }
         if (availableItems.length === 0) return;
