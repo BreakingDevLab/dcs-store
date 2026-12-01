@@ -156,7 +156,6 @@
 
     const SUPABASE_URL = 'https://qbmszgddepljxqxynyxv.supabase.co'.trim();
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFibXN6Z2RkZXBsanhxeHlueXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODUzMzcsImV4cCI6MjEwNjE2MTMzN30.Xn96bQzIKht44_6IYTkXMY6wk3sT2uf2IJtbOhW1WgU'.trim();
-    const OWNER_PIN = '2026';
     const SHARED_KEY = 'davidsonville_app_state_v15';
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -268,11 +267,24 @@
 
     async function ownerClearAuditLogs() {
       const pin = prompt('Enter Owner Security PIN to clear audit logs:');
-      if (pin !== OWNER_PIN) { alert('Incorrect Owner PIN. Action denied.'); return; }
+      if (!pin) { alert('Owner PIN is required.'); return; }
+      try {
+        const { data: isValidPin, error: pinError } = await supabaseClient
+          .rpc('verify_owner_pin', { input_pin: pin.trim() });
+        if (pinError || !isValidPin) {
+          alert('Incorrect Owner PIN. Action denied.');
+          return;
+        }
+      } catch (e) {
+        alert('Could not verify Owner PIN.');
+        return;
+      }
       if (!confirm('Clear completed/archived order logs?')) return;
+      
       try {
         await supabaseClient.from('orders').delete().in('stage', ['completed', 'order-completed', 'cancelled']);
       } catch (e) {}
+
       let state = getSharedState();
       state.orders = (state.orders || []).filter(o => {
         let st = (o.stage || 'received').toLowerCase().trim();
