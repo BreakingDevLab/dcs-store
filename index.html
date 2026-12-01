@@ -170,6 +170,7 @@
       <div id="login-panel" class="card" style="margin-top:1.25rem">
         <div class="card-title">🔑 Account Login</div>
         <input type="tel" id="login-phone" placeholder="Phone (e.g. 0646297453)">
+        <input type="password" id="login-pin" inputmode="numeric" maxlength="12" placeholder="4-6 Digit PIN or Password">
         <button onclick="handleLoginClient()" class="btn-primary">Login to Store</button>
       </div>
 
@@ -178,6 +179,7 @@
         <input type="text" id="new-name" placeholder="Full Name">
         <input type="tel" id="new-phone" placeholder="Phone (e.g. 0646297453)">
         <input type="text" id="new-address" placeholder="Delivery/Collection Address">
+        <input type="password" id="new-pin" inputmode="numeric" maxlength="12" placeholder="Create 4-6 Digit PIN or Password">
         <button onclick="handleRegisterClient()" class="btn-primary" style="background:linear-gradient(135deg,#059669 0%,#047857 100%)">Register Account</button>
       </div>
 
@@ -653,15 +655,32 @@
       }).join('');
     }
 
+    async function hashAccountPin(pin) {
+      if (window.crypto && window.crypto.subtle) {
+        const encoded = new TextEncoder().encode(pin);
+        const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return pin;
+    }
+
     async function handleLoginClient() {
       const rawPhone = document.getElementById('login-phone').value.trim();
+      const pin = document.getElementById('login-pin').value.trim();
       const phone = cleanAndValidatePhone(rawPhone);
       if (!phone || phone.length < 10) { alert('Please enter a valid South African phone number (e.g. 0646297453)'); return; }
+      if (!pin || pin.length < 4) { alert('Please enter your account PIN or password (at least 4 characters).'); return; }
       try {
         const { data, error } = await supabaseClient.from('clients').select('*').eq('phone', phone).single();
         if (error || !data) { alert('Account not found with number ' + phone + '. Please register first.'); return; }
+        const enteredHash = await hashAccountPin(pin);
+        if (!data.pin_hash || (data.pin_hash !== enteredHash && data.pin_hash !== pin)) {
+          alert('Incorrect PIN or password for this account.');
+          return;
+        }
         client = { name: data.name, phone: data.phone, address: data.address, points: data.points || 0 };
         localStorage.setItem('dcs_client', JSON.stringify(client));
+        document.getElementById('login-pin').value = '';
         renderProfileData();
         renderTrackers();
         renderOrderHistory();
@@ -674,13 +693,17 @@
       const name = document.getElementById('new-name').value.trim();
       const rawPhone = document.getElementById('new-phone').value.trim();
       const address = document.getElementById('new-address').value.trim();
+      const pin = document.getElementById('new-pin').value.trim();
       const phone = cleanAndValidatePhone(rawPhone);
       if (!name || !phone || phone.length < 10 || !address) { alert('Please fill all fields and enter a valid SA phone number.'); return; }
+      if (!pin || pin.length < 4) { alert('Please set a PIN or password with at least 4 characters.'); return; }
+      const pinHash = await hashAccountPin(pin);
       client = { name, phone, address, points: 0 };
       try {
-        const { error } = await supabaseClient.from('clients').upsert({ phone: client.phone, name: client.name, address: client.address, points: 0 });
+        const { error } = await supabaseClient.from('clients').upsert({ phone: client.phone, name: client.name, address: client.address, points: 0, pin_hash: pinHash });
         if (error) { alert('Registration error: ' + error.message); return; }
         localStorage.setItem('dcs_client', JSON.stringify(client));
+        document.getElementById('new-pin').value = '';
         renderProfileData();
         renderTrackers();
         renderOrderHistory();
@@ -688,7 +711,6 @@
         alert('Account registered successfully!');
       } catch (err) { alert('Registration failed.'); }
     }
-
     function logoutClient() {
       client = null; localStorage.removeItem('dcs_client'); isRedeemingPoints = false;
       renderProfileData();
