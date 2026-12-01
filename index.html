@@ -505,7 +505,7 @@
       };
       const oid = order.id || order.order_id;
       let notesHtml = order.instructions || order.notes ? '<div style="font-size:.72rem; background:#fffbeb; padding:.25rem .5rem; border-left:3px solid var(--brand); margin-bottom:.4rem; border-radius:4px"><strong>Notes:</strong> ' + (order.instructions || order.notes) + '</div>' : '';
-      let btnHtml = isFailedOrCancelled ?
+      let btnHtml = isFailedOrCancelled ? 
         '<button onclick="resubmitOrderFromSlip(\'' + oid + '\')" style="font-size:.72rem; font-weight:800; padding:.35rem .6rem; background:#9333ea; color:#fff; border:none; border-radius:6px; cursor:pointer;">🔄 Reorder</button>' :
         '<button onclick="saveOrderAsFavorite(\'' + oid + '\')" style="font-size:.72rem; font-weight:800; padding:.35rem .6rem; background:#059669; color:#fff; border:none; border-radius:6px; cursor:pointer;">⭐ Favorite</button>';
       return '<div style="padding:0.85rem; border:1px solid var(--border); border-radius:10px; margin-bottom:.75rem; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,0.03)">' +
@@ -898,9 +898,20 @@
       const totalItems = cart.reduce((a, b) => a + b.qty, 0);
       document.getElementById('header-cart-badge').innerText = totalItems; document.getElementById('fab-cart-badge').innerText = totalItems;
       if (client && client.points >= 1000 && cart.length > 0) {
-        redemptionBanner.style.display = 'block';
-        redeemBtn.innerText = isRedeemingPoints ? '✓ R20 Discount Applied (Click to Remove)' : 'Redeem R20 Discount';
-      } else if (redemptionBanner) { redemptionBanner.style.display = 'none'; isRedeemingPoints = false; }
+  if (redemptionBanner) {
+    redemptionBanner.style.display = 'block';
+  }
+  if (redeemBtn) {
+    redeemBtn.innerText = isRedeemingPoints
+      ? '✓ R20 Discount Applied'
+      : 'Redeem R20 Discount';
+  }
+} else {
+  if (redemptionBanner) {
+    redemptionBanner.style.display = 'none';
+  }
+  isRedeemingPoints = false;
+}
       if (cart.length === 0) { list.innerHTML = '<p style="font-size:0.9rem; color:var(--muted); text-align:center; padding:1.5rem 0;">Your cart is currently empty</p>'; sum.innerHTML = ''; if (redemptionBanner) redemptionBanner.style.display = 'none'; isRedeemingPoints = false; return; }
       let sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
       let discount = isRedeemingPoints ? 20 : 0; if (discount > sub) discount = sub; let finalTotal = sub - discount;
@@ -948,7 +959,7 @@
         await supabaseClient.from('clients').upsert({ phone: client.phone, name: client.name, address: client.address, points: client.points });
       } catch (e) {}
       let state = getSharedState(); if (!state.orders) state.orders = [];
-      const formattedOrderId = 'DCS-' + Date.now();
+      const formattedOrderId = 'DCS-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().split('-')[0].toUpperCase() : Math.random().toString(36).substring(2, 10).toUpperCase());
       const newOrder = {
         id: formattedOrderId, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         timestamp: Date.now(), items: [...cart], instructions: instructions,
@@ -983,7 +994,7 @@
       const earned = order.earnedPoints !== undefined ? order.earnedPoints : Math.floor(finalTot / 100) * 5;
       const current = order.currentPoints !== undefined ? order.currentPoints : (client ? client.points : earned);
       let discountRowHtml = disc > 0 ? '<div class="receipt-row" style="color:#059669; font-weight:700;"><span>Points Discount (R20):</span><span>-R' + disc.toFixed(2) + '</span></div>' : '';
-      document.getElementById('receipt-details-container').innerHTML =
+      document.getElementById('receipt-details-container').innerHTML = 
         '<div class="receipt-box"><div style="text-align:center; font-weight:900; font-size:1.15rem; margin-bottom:2px;">DAVIDSONVILLE COMMUNITY STORE</div>' +
         '<div style="text-align:center; font-size:0.78rem; color:#64748b; margin-bottom:2px;">3 Wagenaar St, Davidsonville</div>' +
         '<div style="font-size:0.8rem; border-bottom:1px dashed #cbd5e1; padding-bottom:8px; margin-bottom:10px;">' +
