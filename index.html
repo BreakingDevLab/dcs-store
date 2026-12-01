@@ -349,6 +349,7 @@
     let favorites = JSON.parse(localStorage.getItem('dcs_favorites')) || [];
     let activeCategoryFilter = 'ALL';
     let isRedeemingPoints = false;
+    let isSubmittingOrder = false;
     let pendingUpsellItem = null;
     let dbInventory = {};
 
@@ -992,10 +993,12 @@
     function toggleLiveTrackerPanel() { document.getElementById('live-tracker-panel').classList.toggle('hidden'); }
 
     async function checkoutOrder() {
+      if (isSubmittingOrder) return;
       const now = new Date();
       if (now.getHours() >= 20 || now.getHours() < 7) { alert('We are closed for the evening.'); return; }
       if (!client || cart.length === 0) return;
 
+      isSubmittingOrder = true;
       const checkoutBtn = document.getElementById('checkout-btn');
       if (checkoutBtn) checkoutBtn.disabled = true;
 
@@ -1063,6 +1066,7 @@
         renderRecentOrdersCarousel();
         showOrderPlacedNotification(newOrder.id); showDigitalReceipt(newOrder);
       } finally {
+        isSubmittingOrder = false;
         if (checkoutBtn && client) {
           const checkNow = new Date();
           const closedNow = (checkNow.getHours() >= 20 || checkNow.getHours() < 7);
