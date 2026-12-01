@@ -601,6 +601,7 @@
               earnedPoints: o.earned_points !== undefined ? o.earned_points : Math.floor(tot / 100) * 5,
               currentPoints: o.current_points !== undefined ? o.current_points : 0,
               stage: st,
+              archived: Boolean(o.archived),
               clientName: o.customer_name || client.name,
               phone: o.phone || client.phone
             };
@@ -1183,23 +1184,38 @@
     }
 
     async function clearOrderHistory() {
-      if (!client || !client.phone) return; if (!confirm('Clear past order history?')) return;
+      if (!client || !client.phone) return;
+      if (!confirm('Hide past order history? Your order records remain safely archived.')) return;
       const userPhone = cleanAndValidatePhone(client.phone);
-      try { await supabaseClient.from('orders').delete().eq('phone', userPhone); } catch (e) {}
-      let state = getSharedState(); state.orders = (state.orders || []).filter(o => cleanAndValidatePhone(String(o.phone || '')) !== userPhone);
+      try {
+        const { error } = await supabaseClient
+          .from('orders')
+          .update({ archived: true })
+          .eq('phone', userPhone);
+        if (error) {
+          alert('Could not archive order history: ' + error.message);
+          return;
+        }
+      } catch (e) {
+        alert('Could not archive order history.');
+        return;
+      }
+      let state = getSharedState();
+      state.orders = (state.orders || []).map(o =>
+        cleanAndValidatePhone(String(o.phone || '')) === userPhone ? { ...o, archived: true } : o
+      );
       saveSharedState(state);
       renderOrderHistory();
       renderTrackers();
       renderRecentOrdersCarousel();
-      alert('Order history cleared.');
+      alert('Order history archived.');
     }
-
     function renderOrderHistory() {
       const container = document.getElementById('order-history-list'); if (!container) return;
       const state = getSharedState();
-      const myOrders = (state.orders || []).filter(o => client && cleanAndValidatePhone(String(o.phone || '')) === client.phone.trim());
+      const myOrders = (state.orders || []).filter(o => client && cleanAndValidatePhone(String(o.phone || '')) === client.phone.trim() && !o.archived);
       if (myOrders.length === 0) { container.innerHTML = '<p style="font-size:0.85rem; color:var(--muted);">No past orders found.</p>'; return; }
-      container.innerHTML = myOrders.map(o => '<div style="padding:.6rem 0; border-bottom:1px dashed var(--border);"><div style="display:flex; justify-content:space-between; align-items:center;"><div><strong style="color:var(--primary);">#' + o.id + '</strong> (' + o.date + ')<br><span style="font-size:0.75rem; color:var(--brand); font-weight:bold;">Status: ' + (o.stage || 'received').toUpperCase() + '</span></div><div style="display:flex; gap:6px;"><button onclick="showDigitalReceiptFromId(\'' + o.id + '\')" style="font-size:0.72rem; font-weight:800; padding:0.35rem 0.6rem; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">🧾 Slip</button></div></div>' + renderOrderItemsList(o.items) + '</div>').join('');
+      container.innerHTML = myOrders.map(o => '<div style="padding:.6rem 0; border-bottom:1px dashed var(--border);"><div style="display:flex; justify-content:space-between; align-items:center;"><div><strong style="color:var(--primary);">#' + o.id + '</strong> (' + o.date + ')<br><span style="font-size:0.75rem; color:var(--brand); font-weight:bold;">Status: ' + (o.stage || 'received').toUpperCase() + '</span></div><div style="display:flex; gap:6px;"><button onclick="showDigitalReceiptFromId(\\'' + o.id + '\\')" style="font-size:0.72rem; font-weight:800; padding:0.35rem 0.6rem; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">🧾 Slip</button></div></div>' + renderOrderItemsList(o.items) + '</div>').join('');
     }
   </script>
 </body>
