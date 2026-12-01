@@ -994,48 +994,81 @@
       const now = new Date();
       if (now.getHours() >= 20 || now.getHours() < 7) { alert('We are closed for the evening.'); return; }
       if (!client || cart.length === 0) return;
-      await fetchStorefrontInventory();
-      const soldOutInCart = cart.filter(item => isItemSoldOut(item.id));
-      if (soldOutInCart.length > 0) {
-        alert('Cannot complete order because the following item(s) just sold out: ' + soldOutInCart.map(i => i.name).join(', ') + '. Please remove them from your cart.');
-        return;
-      }
-      const instructions = document.getElementById('special-instructions').value.trim();
-      const sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
-      let discountApplied = isRedeemingPoints && client.points >= 1000 ? 20 : 0;
-      if (discountApplied > sub) discountApplied = sub;
-      const finalTotal = sub - discountApplied;
-      const earnedPoints = Math.floor(finalTotal / 100) * 5;
-      if (client.points === undefined) client.points = 0;
-      if (isRedeemingPoints && client.points >= 1000) client.points -= 1000;
-      client.points += earnedPoints;
-      localStorage.setItem('dcs_client', JSON.stringify(client));
-      try {
-        await supabaseClient.from('clients').upsert({ phone: client.phone, name: client.name, address: client.address, points: client.points });
-      } catch (e) {}
-      let state = getSharedState(); if (!state.orders) state.orders = [];
-      const formattedOrderId = 'DCS-' + (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID().split('-')[0].toUpperCase() : Math.random().toString(36).substring(2, 10).toUpperCase());
-      const newOrder = {
-        id: formattedOrderId, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        timestamp: Date.now(), items: normalizeOrderItems(cart), instructions: instructions,
-        paymentMethod: document.querySelector('input[name="payment"]:checked').value,
-        subtotal: sub, discount: discountApplied, total: finalTotal,
-        earnedPoints: earnedPoints, currentPoints: client.points, stage: 'received',
-        clientName: client.name, phone: client.phone
-      };
-      state.orders.unshift(newOrder); saveSharedState(state);
-      postOrderToSupabase(newOrder);
-      cart = []; localStorage.removeItem('dcs_cart'); isRedeemingPoints = false;
-      document.getElementById('special-instructions').value = '';
-      toggleCartDrawer();
-      renderCart();
-      renderProfileData();
-      renderTrackers();
-      renderOrderHistory();
-      renderRecentOrdersCarousel();
-      showOrderPlacedNotification(newOrder.id); showDigitalReceipt(newOrder);
-    }
 
+      const checkoutBtn = document.getElementById('checkout-btn');
+      if (checkoutBtn) checkoutBtn.disabled = true;
+
+      try {
+        await fetchStorefrontInventory();
+        const soldOutInCart = cart.filter(item => isItemSoldOut(item.id));
+        if (soldOutInCart.length > 0) {
+          alert('Cannot complete order because the following item(s) just sold out: ' + soldOutInCart.map(i => i.name).join(', ') + '. Please remove them from your cart.');
+          if (checkoutBtn) checkoutBtn.disabled = false;
+          return;
+        }
+
+        const instructions = document.getElementById('special-instructions').value.trim();
+        const sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
+        const wantsRedeem = Boolean(isRedeemingPoints && sub > 0);
+        const tentativeDiscount = wantsRedeem ? Math.min(20, sub) : 0;
+        const tentativeTotal = Math.max(0, sub - tentativeDiscount);
+
+        let earnedPoints = Math.floor(tentativeTotal / 100) * 5;
+        let discountApplied = tentativeDiscount;
+        let finalTotal = tentativeTotal;
+        let serverBalance = Number(client.points || 0);
+
+        const { data: loyaltyRows, error: loyaltyError } = await supabaseClient
+          .rpc('process_order_loyalty', {
+            p_phone: client.phone,
+            p_final_total: sub,
+            p_redeem_r20: wantsRedeem
+          });
+
+        if (loyaltyError || !Array.isArray(loyaltyRows) || loyaltyRows.length === 0) {
+          alert('Could not verify loyalty points with server: ' + (loyaltyError ? loyaltyError.message : 'Unknown error'));
+          if (checkoutBtn) checkoutBtn.disabled = false;
+          return;
+        }
+
+        const row = loyaltyRows[0];
+        earnedPoints = Number(row.earned_points || 0);
+        discountApplied = Number(row.applied_discount || 0);
+        finalTotal = Math.max(0, sub - discountApplied);
+        serverBalance = Number(row.current_points || 0);
+
+        client.points = serverBalance;
+        localStorage.setItem('dcs_client', JSON.stringify(client));
+
+        let state = getSharedState(); if (!state.orders) state.orders = [];
+        const formattedOrderId = (window.crypto && typeof window.crypto.randomUUID === 'function') ? ('DCS-' + window.crypto.randomUUID()) : ('DCS-' + Date.now());
+        const newOrder = {
+          id: formattedOrderId, date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: Date.now(), items: normalizeOrderItems(cart), instructions: instructions,
+          paymentMethod: document.querySelector('input[name="payment"]:checked').value,
+          subtotal: sub, discount: discountApplied, total: finalTotal,
+          earnedPoints: earnedPoints, currentPoints: client.points, stage: 'received',
+          clientName: client.name, phone: client.phone
+        };
+        state.orders.unshift(newOrder); saveSharedState(state);
+        await postOrderToSupabase(newOrder);
+        cart = []; localStorage.removeItem('dcs_cart'); isRedeemingPoints = false;
+        document.getElementById('special-instructions').value = '';
+        toggleCartDrawer();
+        renderCart();
+        renderProfileData();
+        renderTrackers();
+        renderOrderHistory();
+        renderRecentOrdersCarousel();
+        showOrderPlacedNotification(newOrder.id); showDigitalReceipt(newOrder);
+      } finally {
+        if (checkoutBtn && client) {
+          const checkNow = new Date();
+          const closedNow = (checkNow.getHours() >= 20 || checkNow.getHours() < 7);
+          checkoutBtn.disabled = closedNow;
+        }
+      }
+    }
     function showOrderPlacedNotification(orderId) {
       const existing = document.getElementById('order-placed-toast'); if (existing) existing.remove();
       const toast = document.createElement('div'); toast.id = 'order-placed-toast'; toast.className = 'toast-alert';
