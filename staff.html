@@ -95,17 +95,20 @@
     <button id="nav-btn-kds" class="active" onclick="window.switchTab('kds')">📊 KDS</button>
     <button id="nav-btn-stock" onclick="window.switchTab('stock')">⚡ Stock</button>
     <button id="nav-btn-audit" onclick="window.switchTab('audit')">📋 Audit</button>
+    <button id="nav-btn-analytics" onclick="window.switchTab('analytics')">📈 Analytics</button>
     <button onclick="window.open('index.html', '_blank')" style="margin-left:auto; background:var(--brand); color:#fff; border-radius:6px; padding:0.3rem 0.6rem; font-size:0.78rem;">🛒 Store ↗</button>
   </nav>
 
   <div class="container">
     <div id="tab-kds" class="dashboard-section">
-      <div class="stats-grid">
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(145px, 1fr));">
         <div class="stat-card"><h3>Received</h3><div id="stat-received" class="value">0</div></div>
         <div class="stat-card"><h3>In Preparation</h3><div id="stat-prep" class="value">0</div></div>
         <div class="stat-card"><h3>Ready for Pickup</h3><div id="stat-ready" class="value">0</div></div>
         <div class="stat-card"><h3>Completed Today</h3><div id="stat-completed" class="value">0</div></div>
         <div class="stat-card"><h3>Cancelled Orders</h3><div id="stat-cancelled" class="value">0</div></div>
+        <div class="stat-card" style="border-left:4px solid #059669;"><h3>Revenue Today</h3><div id="stat-revenue-today" class="value" style="color:#059669;">R0.00</div></div>
+        <div class="stat-card" style="border-left:4px solid #d97706;"><h3>Avg Prep Time</h3><div id="stat-avg-prep" class="value" style="color:#d97706;">0 min</div></div>
       </div>
 
       <div class="kanban-grid">
@@ -135,6 +138,34 @@
           </div>
         </div>
         <div id="audit-log-container" style="max-height:450px; overflow-y:auto; font-size:0.82rem;"></div>
+      </div>
+    </div>
+
+    <div id="tab-analytics" class="dashboard-section hidden-tab">
+      <div class="audit-section" style="margin-top:0;">
+        <div class="audit-header">
+          <h3 style="font-size:1.05rem; font-weight:900;">📈 Store Performance & Daily Analytics</h3>
+          <span style="font-size:0.78rem; color:var(--muted); font-weight:700;">Live metrics for today's non-cancelled orders</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; margin-bottom:1.25rem;">
+          <div class="stat-card" style="border-left:4px solid #059669;">
+            <h3>Revenue Today</h3>
+            <div id="analytics-revenue-today" class="value" style="color:#059669;">R0.00</div>
+          </div>
+          <div class="stat-card" style="border-left:4px solid #2563eb;">
+            <h3>Orders Today</h3>
+            <div id="analytics-orders-today" class="value" style="color:#2563eb;">0</div>
+          </div>
+          <div class="stat-card" style="border-left:4px solid #d97706;">
+            <h3>Average Order Value</h3>
+            <div id="analytics-aov" class="value" style="color:#d97706;">R0.00</div>
+          </div>
+          <div class="stat-card" style="border-left:4px solid #7c3aed;">
+            <h3>Top Seller</h3>
+            <div id="analytics-top-seller" class="value" style="font-size:1.05rem; color:#7c3aed; line-height:1.3;">No sales yet</div>
+          </div>
+        </div>
+        <div id="analytics-breakdown-container" style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:1rem;"></div>
       </div>
     </div>
   </div>
@@ -208,6 +239,10 @@
         document.getElementById('tab-audit').classList.remove('hidden-tab');
         document.getElementById('nav-btn-audit').classList.add('active');
         renderKanban();
+      } else if (tabName === 'analytics') {
+        document.getElementById('tab-analytics').classList.remove('hidden-tab');
+        document.getElementById('nav-btn-analytics').classList.add('active');
+        renderAnalytics();
       }
     }
     window.switchTab = switchTab;
@@ -223,7 +258,7 @@
           banner.innerText = '✅ Audio alerts enabled successfully!';
           setTimeout(() => banner.style.display = 'none', 1500);
         }
-      } catch (e) {}
+      } catch (e) { console.error(e); }
     }
     window.enableAudioContext = enableAudioContext;
 
@@ -249,7 +284,7 @@
         gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
         osc2.connect(gain2); gain2.connect(audioCtx.destination);
         osc2.start(now + 0.15); osc2.stop(now + 0.6);
-      } catch (e) {}
+      } catch (e) { console.error(e); }
     }
 
     document.addEventListener('click', () => {
@@ -257,12 +292,12 @@
     }, { once: true });
 
     function getSharedState() {
-      try { const stored = localStorage.getItem(SHARED_KEY); if (stored) return JSON.parse(stored); } catch (e) {}
+      try { const stored = localStorage.getItem(SHARED_KEY); if (stored) return JSON.parse(stored); } catch (e) { console.error(e); }
       return { clients: [], orders: [] };
     }
 
     function saveSharedState(state) {
-      try { localStorage.setItem(SHARED_KEY, JSON.stringify(state)); } catch (e) {}
+      try { localStorage.setItem(SHARED_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
     }
 
     async function ownerClearAuditLogs() {
@@ -282,37 +317,66 @@
       if (!confirm('Clear completed/archived order logs?')) return;
       
       try {
-        await supabaseClient.from('orders').delete().in('stage', ['completed', 'order-completed', 'cancelled']);
-      } catch (e) {}
+        const { error: archiveError } = await supabaseClient
+          .from('orders')
+          .update({ archived: true })
+          .in('stage', ['completed', 'order-completed', 'cancelled']);
+        if (archiveError) {
+          console.error('Failed to archive orders in Supabase:', archiveError);
+          alert('Failed to archive orders: ' + archiveError.message);
+          return;
+        }
+      } catch (e) {
+        console.error('Archive audit logs exception:', e);
+        alert('Could not archive audit logs.');
+        return;
+      }
 
       let state = getSharedState();
-      state.orders = (state.orders || []).filter(o => {
+      state.orders = (state.orders || []).map(o => {
         let st = (o.stage || 'received').toLowerCase().trim();
-        return st !== 'completed' && st !== 'order-completed' && st !== 'cancelled';
+        if (st === 'completed' || st === 'order-completed' || st === 'cancelled') {
+          return { ...o, archived: true };
+        }
+        return o;
       });
       saveSharedState(state);
       renderKanban();
-      alert('Audit logs cleared successfully.');
+      alert('Audit logs archived safely (sales records preserved).');
     }
     window.ownerClearAuditLogs = ownerClearAuditLogs;
 
     let dbInventory = {};
+    let dbInventoryQty = {};
     let isUpdatingInventory = false;
+    const LOW_STOCK_THRESHOLD = 5;
 
     async function fetchStaffInventory() {
       if (isUpdatingInventory) return;
       try {
         const { data, error } = await supabaseClient
           .from('inventory')
-          .select('item_id, available');
+          .select('*');
         if (!error && Array.isArray(data)) {
-          const nextMap = {};
+          const nextAvail = {};
+          const nextQty = {};
           data.forEach(row => {
             if (row && row.item_id) {
-              nextMap[row.item_id] = row.available !== false;
+              const rawQty = row.quantity !== undefined && row.quantity !== null
+                ? Number(row.quantity)
+                : (row.stock_qty !== undefined && row.stock_qty !== null ? Number(row.stock_qty) : null);
+              nextQty[row.item_id] = rawQty;
+              if (rawQty !== null && !Number.isNaN(rawQty)) {
+                nextAvail[row.item_id] = row.available !== false && rawQty > 0;
+              } else {
+                nextAvail[row.item_id] = row.available !== false;
+              }
             }
           });
-          dbInventory = nextMap;
+          dbInventory = nextAvail;
+          dbInventoryQty = nextQty;
+        } else if (error) {
+          console.error('Supabase inventory query error:', error);
         }
       } catch (e) {
         console.error('Failed to load staff inventory:', e);
@@ -321,8 +385,20 @@
     }
     window.fetchStaffInventory = fetchStaffInventory;
 
+    function getStaffItemStockStatus(itemId) {
+      const avail = dbInventory[itemId];
+      const qty = dbInventoryQty[itemId];
+      if (avail === false || (typeof qty === 'number' && qty <= 0)) {
+        return 'SOLD OUT';
+      }
+      if (typeof qty === 'number' && qty > 0 && qty <= LOW_STOCK_THRESHOLD) {
+        return 'LOW STOCK';
+      }
+      return 'AVAILABLE';
+    }
+
     function isStaffItemSoldOut(itemId) {
-      return dbInventory[itemId] === false;
+      return getStaffItemStockStatus(itemId) === 'SOLD OUT';
     }
 
     async function toggleItemStock(itemId) {
@@ -331,20 +407,32 @@
 
       const currentlySoldOut = isStaffItemSoldOut(itemId);
       const nextAvailable = currentlySoldOut;
+      const prevAvail = dbInventory[itemId];
+      const prevQty = dbInventoryQty[itemId];
+
       dbInventory[itemId] = nextAvailable;
+      if (typeof prevQty === 'number') {
+        dbInventoryQty[itemId] = nextAvailable ? Math.max(prevQty, 10) : 0;
+      }
       renderInventoryGrid();
 
       try {
+        const payload = { item_id: itemId, available: nextAvailable };
+        if (typeof prevQty === 'number') {
+          payload.quantity = dbInventoryQty[itemId];
+        }
         const { error } = await supabaseClient
           .from('inventory')
-          .upsert({ item_id: itemId, available: nextAvailable }, { onConflict: 'item_id' });
+          .upsert(payload, { onConflict: 'item_id' });
         if (error) {
-          dbInventory[itemId] = !nextAvailable;
+          dbInventory[itemId] = prevAvail;
+          dbInventoryQty[itemId] = prevQty;
           renderInventoryGrid();
           alert('Failed to update stock on server: ' + error.message);
         }
       } catch (e) {
-        dbInventory[itemId] = !nextAvailable;
+        dbInventory[itemId] = prevAvail;
+        dbInventoryQty[itemId] = prevQty;
         renderInventoryGrid();
         console.error('Inventory toggle error:', e);
       } finally {
@@ -359,17 +447,28 @@
       if (!container) return;
 
       container.innerHTML = catalogItemsRef.map(item => {
-        const isOut = isStaffItemSoldOut(item.id);
-        const borderCol = isOut ? '#ef4444' : '#e2e8f0';
-        const bgCol = isOut ? '#fee2e2' : '#f8fafc';
-        const badgeBg = isOut ? '#dc2626' : '#22c55e';
-        const badgeText = isOut ? 'SOLD OUT' : 'AVAILABLE';
-        return '<button onclick="window.toggleItemStock(\\'' + item.id + '\\')" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid ' + borderCol + '; background:' + bgCol + '; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:0.8rem;">' +
+        const status = getStaffItemStockStatus(item.id);
+        const qty = dbInventoryQty[item.id];
+        const qtyLabel = typeof qty === 'number' ? ' (' + qty + ')' : '';
+        let borderCol = '#e2e8f0';
+        let bgCol = '#f8fafc';
+        let badgeBg = '#22c55e';
+        if (status === 'SOLD OUT') {
+          borderCol = '#ef4444';
+          bgCol = '#fee2e2';
+          badgeBg = '#dc2626';
+        } else if (status === 'LOW STOCK') {
+          borderCol = '#f59e0b';
+          bgCol = '#fef3c7';
+          badgeBg = '#d97706';
+        }
+        return '<button onclick="window.toggleItemStock(\'' + item.id + '\')" style="padding:0.5rem 0.75rem; border-radius:8px; border:1px solid ' + borderCol + '; background:' + bgCol + '; cursor:pointer; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:0.4rem; font-weight:700; font-size:0.8rem;">' +
           '<span style="color:var(--primary);">' + item.name + '</span>' +
-          '<span style="font-size:0.7rem; padding:0.15rem 0.4rem; border-radius:6px; background:' + badgeBg + '; color:#fff;">' + badgeText + '</span>' +
+          '<span style="font-size:0.68rem; padding:0.15rem 0.45rem; border-radius:6px; background:' + badgeBg + '; color:#fff; white-space:nowrap;">' + status + qtyLabel + '</span>' +
         '</button>';
       }).join('');
     }
+
     function parseOrderItems(rawItems) {
       if (!rawItems) return [];
       if (Array.isArray(rawItems)) return rawItems;
@@ -413,10 +512,16 @@
           if (rawStage === 'kitchen-prep' || rawStage === 'in-preparation') rawStage = 'preparing';
           if (rawStage === 'ready-for-pick-up') rawStage = 'ready';
           if (rawStage === 'order-completed') rawStage = 'completed';
+          const createdTs = o.created_at ? new Date(o.created_at).getTime() : (o.timestamp || Date.now());
+          const completedTs = o.completed_at
+            ? new Date(o.completed_at).getTime()
+            : (o.updated_at ? new Date(o.updated_at).getTime() : (o.completedTimestamp || null));
           return {
             id: o.id || o.order_id,
             date: o.created_at ? new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (o.date || ''),
-            timestamp: o.created_at ? new Date(o.created_at).getTime() : (o.timestamp || Date.now()),
+            timestamp: createdTs,
+            completedTimestamp: completedTs,
+            archived: Boolean(o.archived),
             items: parseOrderItems(o.items),
             instructions: o.notes || o.instructions || '',
             total: tot,
@@ -429,7 +534,7 @@
           };
         });
         saveSharedState(state);
-      } catch (e) {}
+      } catch (e) { console.error(e); }
       renderKanban();
     }
     window.fetchOrders = fetchOrders;
@@ -440,15 +545,22 @@
       let ord = (state.orders || []).find(o => String(o.id) === String(orderId));
       if (ord) {
         ord.stage = newStage;
+        if (newStage === 'ready' || newStage === 'completed') {
+          ord.completedTimestamp = Date.now();
+        }
         saveSharedState(state);
         renderKanban();
       }
       try {
+        const updatePayload = { stage: newStage, status: newStage };
         const { error } = await supabaseClient
           .from('orders')
-          .update({ stage: newStage, status: newStage })
+          .update(updatePayload)
           .eq('id', orderId);
-        if (error) { alert("Failed to update status on server: " + error.message); }
+        if (error) {
+          console.error('Order status update error:', error);
+          alert("Failed to update status on server: " + error.message);
+        }
       } catch (e) { console.error(e); } finally {
         isUpdatingStatus = false;
         fetchOrders();
@@ -508,17 +620,29 @@
       let auditHtml = '<table style="width:100%; border-collapse:collapse;"><tr style="background:#f1f5f9; text-align:left; border-bottom:1px solid var(--border); font-weight:800; font-size:0.78rem;"><th style="padding:8px;">Order ID</th><th style="padding:8px;">Customer</th><th style="padding:8px;">Status</th><th style="padding:8px;">Total</th><th style="padding:8px;">Action</th></tr>';
       let filteredAuditCount = 0;
 
+      let dailyRevenue = 0;
+      let prepDurationsMin = [];
+
       orders.forEach(o => {
+        const minutesWaiting = Math.max(0, Math.floor((Date.now() - (o.timestamp || Date.now())) / 60000));
+        const ageTimerHtml = '<div style="color:#dc2626;font-weight:900;font-size:.72rem;margin-bottom:.3rem;">⏱️ ' + minutesWaiting + ' min waiting</div>';
         let st = (o.stage || 'received').toLowerCase().trim();
         if (!cols[st]) st = 'received';
-        const orderDate = new Date(o.timestamp);
+        const orderDate = new Date(o.timestamp || Date.now());
         const isFromToday = orderDate.toDateString() === todayDateStr;
         if (isFromToday) {
           if (st === 'completed') counts.completed++;
           if (st === 'cancelled') counts.cancelled++;
+          if (st !== 'cancelled') {
+            dailyRevenue += Number(o.total || 0);
+          }
+          if ((st === 'ready' || st === 'completed') && o.completedTimestamp && o.timestamp) {
+            const durMin = Math.max(1, Math.round((o.completedTimestamp - o.timestamp) / 60000));
+            if (durMin <= 240) prepDurationsMin.push(durMin);
+          }
         }
         if (st !== 'completed' && st !== 'cancelled') counts[st]++;
-        const matchesSearch = !searchQuery || String(o.id).toLowerCase().includes(searchQuery) || String(o.clientName).toLowerCase().includes(searchQuery) || String(o.phone).includes(searchQuery);
+        const matchesSearch = !o.archived && (!searchQuery || String(o.id).toLowerCase().includes(searchQuery) || String(o.clientName).toLowerCase().includes(searchQuery) || String(o.phone).includes(searchQuery));
         if (matchesSearch) {
           filteredAuditCount++;
           auditHtml += '<tr style="border-bottom:1px solid #f1f5f9; font-size:0.78rem;">' +
@@ -535,7 +659,7 @@
         if (st === 'received') btnHtml = '<button onclick="window.updateOrderStatus(\'' + o.id + '\', \'preparing\')" class="btn-action btn-prep">🔥 Start Prep</button>';
         else if (st === 'preparing') btnHtml = '<button onclick="window.updateOrderStatus(\'' + o.id + '\', \'ready\')" class="btn-action btn-ready">✅ Ready for Pickup</button>';
         else if (st === 'ready') btnHtml = '<button onclick="window.updateOrderStatus(\'' + o.id + '\', \'completed\')" class="btn-action btn-complete">🏁 Complete Today</button>';
-        let cancelBtn = '<button onclick="window.updateOrderStatus(\'' + o.id + '\', \'cancelled\')" class="btn-action btn-cancel" style="padding:0.25rem; font-size:0.7rem; background:#ef4444; margin-top:0.2rem">Cancel Order</button>';
+        let cancelBtn = '<button onclick="if(confirm(\'Cancel this order?\')){window.updateOrderStatus(\'' + o.id + '\', \'cancelled\')}" class="btn-action btn-cancel" style="padding:0.25rem; font-size:0.7rem; background:#ef4444; margin-top:0.2rem">Cancel Order</button>';
         let slipBtn = '<button onclick="window.showStaffDigitalReceipt(\'' + o.id + '\')" class="btn-action" style="padding:0.25rem; font-size:0.7rem; background:var(--primary); margin-top:0.2rem">🧾 View Slip</button>';
         const card = document.createElement('div');
         card.className = 'order-card';
@@ -544,6 +668,7 @@
             '<div><strong style="font-size:0.8rem">#' + o.id + '</strong><div style="font-size:0.68rem; color:var(--muted); font-weight:600">' + o.clientName + '</div></div>' +
             '<span style="font-size:0.68rem; font-weight:800; color:var(--brand);">' + o.date + '</span>' +
           '</div>' +
+          ageTimerHtml +
           '<div style="background:#f8fafc; padding:0.35rem; border-radius:6px; margin-bottom:0.35rem;">' + renderOrderItemsList(o.items) + '</div>' +
           notesHtml +
           '<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; font-weight:900; margin-bottom:0.35rem;"><span>Total:</span><span style="color:var(--brand); font-size:0.9rem">R' + Number(o.total).toFixed(2) + '</span></div>' +
@@ -567,22 +692,108 @@
       document.getElementById('count-ready').innerText = counts.ready;
       document.getElementById('count-completed').innerText = counts.completed;
       document.getElementById('count-cancelled').innerText = counts.cancelled;
+
+      const revEl = document.getElementById('stat-revenue-today');
+      if (revEl) revEl.innerText = 'R' + dailyRevenue.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const avgPrepMin = prepDurationsMin.length > 0
+        ? Math.round(prepDurationsMin.reduce((a, b) => a + b, 0) / prepDurationsMin.length)
+        : 0;
+      const prepEl = document.getElementById('stat-avg-prep');
+      if (prepEl) prepEl.innerText = prepDurationsMin.length > 0 ? (avgPrepMin + ' min') : '—';
+
+      renderAnalytics();
     }
     window.renderKanban = renderKanban;
 
+    function renderAnalytics() {
+      const state = getSharedState();
+      const orders = state.orders || [];
+      const todayDateStr = new Date().toDateString();
+
+      const todaysValidOrders = orders.filter(o => {
+        const st = (o.stage || 'received').toLowerCase().trim();
+        const isToday = new Date(o.timestamp || Date.now()).toDateString() === todayDateStr;
+        return isToday && st !== 'cancelled';
+      });
+
+      const revenueToday = todaysValidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const ordersTodayCount = todaysValidOrders.length;
+      const avgOrderValue = ordersTodayCount > 0 ? (revenueToday / ordersTodayCount) : 0;
+
+      const itemCounts = {};
+      todaysValidOrders.forEach(o => {
+        parseOrderItems(o.items).forEach(it => {
+          const name = it.name || it.title || 'Item';
+          const qty = Number(it.qty || it.quantity || 1);
+          itemCounts[name] = (itemCounts[name] || 0) + qty;
+        });
+      });
+
+      const sortedItems = Object.entries(itemCounts).sort((a, b) => b[1] - a[1]);
+      const topSellerText = sortedItems.length > 0 ? (sortedItems[0][0] + ' (' + sortedItems[0][1] + ' sold)') : 'No sales today';
+
+      const elRev = document.getElementById('analytics-revenue-today');
+      const elOrd = document.getElementById('analytics-orders-today');
+      const elAov = document.getElementById('analytics-aov');
+      const elTop = document.getElementById('analytics-top-seller');
+      const elBreakdown = document.getElementById('analytics-breakdown-container');
+
+      if (elRev) elRev.innerText = 'R' + revenueToday.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (elOrd) elOrd.innerText = String(ordersTodayCount);
+      if (elAov) elAov.innerText = 'R' + avgOrderValue.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (elTop) elTop.innerText = topSellerText;
+
+      if (elBreakdown) {
+        if (sortedItems.length === 0) {
+          elBreakdown.innerHTML = '<p style="color:var(--muted); font-size:0.85rem; text-align:center; padding:0.75rem;">No completed or active orders recorded for today yet.</p>';
+        } else {
+          elBreakdown.innerHTML = '<h4 style="font-size:0.9rem; font-weight:900; margin-bottom:0.65rem;">🏆 Today\'s Item Sales Breakdown</h4>' +
+            '<table style="width:100%; border-collapse:collapse; font-size:0.82rem;">' +
+              '<tr style="border-bottom:1px solid var(--border); text-align:left; color:var(--muted);">' +
+                '<th style="padding:0.45rem;">Menu Item</th><th style="padding:0.45rem; text-align:right;">Units Sold</th>' +
+              '</tr>' +
+              sortedItems.map(([name, qty]) =>
+                '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:0.45rem; font-weight:700;">' + name + '</td><td style="padding:0.45rem; text-align:right; font-weight:900; color:var(--brand);">' + qty + '</td></tr>'
+              ).join('') +
+            '</table>';
+        }
+      }
+    }
+    window.renderAnalytics = renderAnalytics;
+
     function subscribeToRealtimeStaff() {
       try {
-        supabaseClient
-          .channel('staff-realtime-orders')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
-            if (!isUpdatingStatus) {
-              playKitchenChime();
-              fetchOrders();
-              renderKanban();
-            }
-          })
-          .subscribe();
-      } catch (e) {}
+        if (!window.staffOrdersChannel) {
+          window.staffOrdersChannel = supabaseClient
+            .channel('staff-realtime-orders')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
+              if (!isUpdatingStatus) {
+                playKitchenChime();
+                fetchOrders();
+                renderKanban();
+              }
+            })
+            .subscribe();
+        }
+
+        if (!window.staffInventoryChannel) {
+          window.staffInventoryChannel = supabaseClient
+            .channel('staff-realtime-inventory')
+            .on(
+              'postgres_changes',
+              {
+                event: '*',
+                schema: 'public',
+                table: 'inventory'
+              },
+              () => fetchStaffInventory()
+            )
+            .subscribe();
+        }
+      } catch (e) {
+        console.error('Staff realtime subscription error:', e);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -590,6 +801,6 @@
       fetchOrders();
       subscribeToRealtimeStaff();
     });
-</script>
+  </script>
 </body>
 </html>

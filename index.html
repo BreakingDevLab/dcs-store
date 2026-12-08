@@ -66,16 +66,15 @@
     @media(min-width:920px){.container{grid-template-columns:340px 1fr}}
     .card{background:var(--card-bg);border-radius:var(--radius);padding:1.25rem;border:1px solid var(--border);box-shadow:var(--shadow);color:var(--primary)}
     .card-title{font-weight:800;font-size:1.05rem;margin-bottom:1.1rem;color:var(--primary);display:flex;align-items:center;gap:.6rem}
-   input[type="text"],input[type="tel"],input[type="password"],select,textarea{width:100%;padding:.75rem 1rem;border:1px solid var(--border);background:#fff;border-radius:12px;margin-bottom:.85rem;font-size:.92rem;color:var(--primary);outline:none;transition:border-color .2s,box-shadow .2s}
+    input[type="text"],input[type="tel"],input[type="password"],select,textarea{width:100%;padding:.75rem 1rem;border:1px solid var(--border);background:#fff;border-radius:12px;margin-bottom:.85rem;font-size:.92rem;color:var(--primary);outline:none;transition:border-color .2s,box-shadow .2s}
     input:focus,select:focus,textarea:focus{box-shadow:var(--focus);border-color:var(--brand)}
     .btn-primary{width:100%;padding:.78rem;background:var(--brand-gradient);color:#fff;border:none;border-radius:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(217,119,6,0.3);transition:transform .1s,opacity .2s}
     .btn-primary:hover{opacity:.95}
     .btn-primary.small{padding:.5rem .8rem;font-size:.88rem}
     .btn-danger{padding:.45rem .85rem;background:#ef4444;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:.8rem;cursor:pointer}
-    .filter-chip{padding:0.45rem 1rem; border-radius:24px; border:1px solid var(--border); background:#fff; font-size:0.85rem; font-weight:700; cursor:pointer; color:var(--muted); transition:all .2s}
-    .filter-chip.active, .filter-chip:hover{background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 12px rgba(15,23,42,0.15)}
     #category-filter-chips{display:flex!important;flex-wrap:wrap;gap:0.6rem;margin-top:1rem;opacity:1!important;visibility:visible!important}
-    .filter-chip{display:inline-flex;align-items:center;opacity:1!important;visibility:visible!important}
+    .filter-chip{display:inline-flex;align-items:center;opacity:1!important;visibility:visible!important;padding:0.45rem 1rem; border-radius:24px; border:1px solid var(--border); background:#fff; font-size:0.85rem; font-weight:700; cursor:pointer; color:var(--muted); transition:all .2s}
+    .filter-chip.active, .filter-chip:hover{background:var(--primary); color:#fff; border-color:var(--primary); box-shadow:0 4px 12px rgba(15,23,42,0.15)}
     .menu-category-dropdown{margin-bottom:1.25rem;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:#fff;box-shadow:var(--shadow)}
     .menu-category-dropdown summary{padding:1.1rem 1.25rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:800;font-size:1.05rem;list-style:none;background:#fff;transition:background .2s}
     .menu-category-dropdown summary:hover{background:#f8fafc}
@@ -221,7 +220,7 @@
     <main>
       <div class="card" style="margin-bottom:1.5rem; padding:1.25rem;">
         <div style="display:flex; gap:0.75rem; align-items:center;">
-          <input type="text" id="search-input" placeholder="🔍 Search menu items (e.g. Chips, Wings, Bunny)..." style="margin-bottom:0; flex:1;" oninput="renderCatalog(); renderFeaturedProducts();">
+          <input type="text" id="search-input" placeholder="🔍 Search menu items or categories (e.g. Chips, Wings, Bunny Chows)..." style="margin-bottom:0; flex:1;" oninput="renderCatalog(); renderFeaturedProducts();">
           <button onclick="clearSearch()" style="padding:.75rem 1.15rem; border-radius:12px; border:1px solid var(--border); background:#f1f5f9; cursor:pointer; font-weight:700; font-size:0.9rem;">Clear</button>
         </div>
         <div id="category-filter-chips" style="display:flex; gap:0.6rem; margin-top:1rem; flex-wrap:wrap; visibility:visible; opacity:1;"></div>
@@ -272,7 +271,7 @@
       </div>
       <div style="margin-top:1rem;">
         <label style="font-size:0.82rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px">Special Instructions (Note to Kitchen)</label>
-        <textarea id="special-instructions" placeholder="e.g., Search menu items or categories (e.g. Chips, Wings, Bunny Chows)..." rows="3" style="margin-top:.4rem"></textarea>
+        <textarea id="special-instructions" placeholder="e.g., extra sauce, well done chips..." rows="3" style="margin-top:.4rem"></textarea>
       </div>
       <div style="margin-top:0.75rem;">
         <label style="font-size:0.82rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px">Order Timing</label>
@@ -303,7 +302,8 @@
   <div id="receipt-modal" class="modal-overlay">
     <div class="modal-content">
       <div id="receipt-details-container"></div>
-      <div style="display:flex; gap:1rem; margin-top:1.5rem;">
+      <div id="receipt-wa-action" style="margin-top:1rem;"></div>
+      <div style="display:flex; gap:1rem; margin-top:0.75rem;">
         <button onclick="window.print()" class="btn-primary" style="flex:1; background:var(--primary);">🖨️ Print Slip</button>
         <button onclick="closeReceiptModal()" style="flex:1; background:#64748b; color:white; border:none; border-radius:12px; padding:0.8rem; font-weight:800; cursor:pointer;">Close</button>
       </div>
@@ -329,12 +329,12 @@
     });
 
     function getSharedState() {
-      try { const stored = localStorage.getItem(SHARED_KEY); if (stored) return JSON.parse(stored); } catch (e) {}
+      try { const stored = localStorage.getItem(SHARED_KEY); if (stored) return JSON.parse(stored); } catch (e) { console.error(e); }
       return { clients: [], orders: [], outOfStock: [] };
     }
 
     function saveSharedState(state) {
-      try { localStorage.setItem(SHARED_KEY, JSON.stringify(state)); } catch (e) {}
+      try { localStorage.setItem(SHARED_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
     }
 
     function cleanAndValidatePhone(input) {
@@ -400,7 +400,7 @@
             dbInventory[row.item_id] = row.available;
           });
         }
-      } catch (e) {}
+      } catch (e) { console.error(e); }
       updateHeroSpecialStatus();
       renderFeaturedProducts();
       renderCatalog();
@@ -410,12 +410,17 @@
 
     function subscribeToRealtimeInventory() {
       try {
-        supabaseClient.channel('storefront-realtime-inventory')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => {
-            fetchStorefrontInventory();
-          })
-          .subscribe();
-      } catch (e) {}
+        if (!window.storefrontInventoryChannel) {
+          window.storefrontInventoryChannel = supabaseClient
+            .channel('storefront-realtime-inventory')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => {
+              fetchStorefrontInventory();
+            })
+            .subscribe();
+        }
+      } catch (e) {
+        console.error('Realtime inventory subscription error:', e);
+      }
     }
 
     function updateHeroSpecialStatus() {
@@ -458,7 +463,7 @@
           gain1.gain.setValueAtTime(0.5, now); gain1.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
           osc1.start(now); osc1.stop(now + 1.0);
         }
-      } catch (err) {}
+      } catch (err) { console.error(err); }
     }
 
     document.addEventListener('click', () => {
@@ -520,6 +525,7 @@
         return { ...it, id: itemId };
       });
     }
+
     function renderOrderItemsList(itemsInput) {
       const items = parseOrderItems(itemsInput);
       let html = '<ul style="list-style:none; padding:0; margin:0.25rem 0; font-size:0.78rem;">';
@@ -575,7 +581,7 @@
           status: order.stage || 'received',
           created_at: new Date(order.timestamp).toISOString()
         });
-      } catch (err) {}
+      } catch (err) { console.error(err); }
     }
 
     async function verifyAndFetchSupabaseOrders() {
@@ -613,7 +619,7 @@
           state.orders = mapped;
           saveSharedState(state);
         }
-      } catch (e) {}
+      } catch (e) { console.error(e); }
       renderTrackers();
       renderProfileData();
       renderRecentOrdersCarousel();
@@ -621,8 +627,15 @@
 
     function subscribeToRealtimeCustomer() {
       try {
-        supabaseClient.channel('customer-realtime-updates').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => verifyAndFetchSupabaseOrders()).subscribe();
-      } catch (e) {}
+        if (!window.customerRealtimeChannel) {
+          window.customerRealtimeChannel = supabaseClient
+            .channel('customer-realtime-updates')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => verifyAndFetchSupabaseOrders())
+            .subscribe();
+        }
+      } catch (e) {
+        console.error('Realtime customer subscription error:', e);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -748,6 +761,7 @@
         alert('Account registered successfully!');
       } catch (err) { alert('Registration failed.'); }
     }
+
     function logoutClient() {
       client = null; localStorage.removeItem('dcs_client'); isRedeemingPoints = false;
       renderProfileData();
@@ -957,21 +971,43 @@
       const totalItems = cart.reduce((a, b) => a + b.qty, 0);
       document.getElementById('header-cart-badge').innerText = totalItems; document.getElementById('fab-cart-badge').innerText = totalItems;
       if (client && client.points >= 1000 && cart.length > 0) {
-  if (redemptionBanner) {
-    redemptionBanner.style.display = 'block';
-  }
-  if (redeemBtn) {
-    redeemBtn.innerText = isRedeemingPoints
-      ? '✓ R20 Discount Applied'
-      : 'Redeem R20 Discount';
-  }
-} else {
-  if (redemptionBanner) {
-    redemptionBanner.style.display = 'none';
-  }
-  isRedeemingPoints = false;
-}
-      if (cart.length === 0) { list.innerHTML = '<p style="font-size:0.9rem; color:var(--muted); text-align:center; padding:1.5rem 0;">Your cart is currently empty</p>'; sum.innerHTML = ''; if (redemptionBanner) redemptionBanner.style.display = 'none'; isRedeemingPoints = false; return; }
+        if (redemptionBanner) {
+          redemptionBanner.style.display = 'block';
+        }
+        if (redeemBtn) {
+          redeemBtn.innerText = isRedeemingPoints
+            ? '✓ R20 Discount Applied'
+            : 'Redeem R20 Discount';
+        }
+      } else {
+        if (redemptionBanner) {
+          redemptionBanner.style.display = 'none';
+        }
+        isRedeemingPoints = false;
+      }
+      const checkoutBtn = document.getElementById('checkout-btn');
+      const nowHour = new Date().getHours();
+      const isStoreClosed = (nowHour >= 20 || nowHour < 7);
+      if (cart.length === 0) {
+        list.innerHTML = '<p style="font-size:0.9rem; color:var(--muted); text-align:center; padding:1.5rem 0;">Your cart is currently empty</p>';
+        sum.innerHTML = '';
+        if (redemptionBanner) redemptionBanner.style.display = 'none';
+        isRedeemingPoints = false;
+        if (checkoutBtn) {
+          checkoutBtn.disabled = true;
+          if (!client) {
+            checkoutBtn.innerText = 'Login to Order';
+            checkoutBtn.style.background = '';
+          } else if (isStoreClosed) {
+            checkoutBtn.innerText = 'Store Closed (Orders open 7 AM - 8 PM)';
+            checkoutBtn.style.background = '#94a3b8';
+          } else {
+            checkoutBtn.innerText = 'Complete Order';
+            checkoutBtn.style.background = '';
+          }
+        }
+        return;
+      }
       let sub = cart.reduce((a, b) => a + (b.price * b.qty), 0);
       let discount = isRedeemingPoints ? 20 : 0; if (discount > sub) discount = sub; let finalTotal = sub - discount;
       list.innerHTML = cart.map((i, idx) => {
@@ -989,6 +1025,19 @@
       if (isRedeemingPoints) summaryHtml += '<div style="display:flex; justify-content:space-between; font-size:0.95rem; font-weight:700; color:#059669; margin-bottom:0.3rem"><span>Points Discount:</span><span>-R20.00</span></div>';
       summaryHtml += '<div style="display:flex; justify-content:space-between; font-size:1.05rem; font-weight:800; border-top:1px dashed var(--border); padding-top:0.5rem; margin-top:0.3rem"><span>Total Due:</span><span style="color:var(--brand)">R' + finalTotal.toFixed(2) + '</span></div>';
       sum.innerHTML = summaryHtml;
+      if (checkoutBtn) {
+        checkoutBtn.disabled = !client || cart.length === 0 || isStoreClosed;
+        if (!client) {
+          checkoutBtn.innerText = 'Login to Order';
+          checkoutBtn.style.background = '';
+        } else if (isStoreClosed) {
+          checkoutBtn.innerText = 'Store Closed (Orders open 7 AM - 8 PM)';
+          checkoutBtn.style.background = '#94a3b8';
+        } else {
+          checkoutBtn.innerText = 'Complete Order';
+          checkoutBtn.style.background = '';
+        }
+      }
     }
 
     function toggleCartDrawer() { document.getElementById('cart-drawer').classList.toggle('open'); document.getElementById('cart-drawer-overlay').classList.toggle('open'); }
@@ -1093,12 +1142,17 @@
           }
         }
       }
+    }
+
     function showOrderPlacedNotification(orderId) {
       const existing = document.getElementById('order-placed-toast'); if (existing) existing.remove();
       const toast = document.createElement('div'); toast.id = 'order-placed-toast'; toast.className = 'toast-alert';
-      toast.innerHTML = '<span>🛒</span><div><strong>Order #' + orderId + ' Placed!</strong><br>Sent to the kitchen successfully.</div>';
+      const waText = encodeURIComponent('Hi Davidsonville Community Store! I just placed Order #' + orderId + '.');
+      const waUrl = 'https://wa.me/27646297453?text=' + waText;
+      toast.innerHTML = '<span>🛒</span><div><strong>Order #' + orderId + ' Placed!</strong><br>Sent to the kitchen successfully.<br>' +
+        '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:0.35rem;margin-top:0.45rem;background:#22c55e;color:#fff;text-decoration:none;padding:0.35rem 0.7rem;border-radius:8px;font-weight:800;font-size:0.78rem;">💬 Send on WhatsApp</a></div>';
       document.body.appendChild(toast); playCustomerChime('preparing');
-      setTimeout(() => toast.remove(), 7000);
+      setTimeout(() => toast.remove(), 10000);
     }
 
     function showDigitalReceipt(order) {
@@ -1118,6 +1172,11 @@
         '<div class="receipt-row" style="color:#059669; font-weight:700;"><span>⭐ Points Earned:</span><span>+' + earned + ' pts</span></div>' +
         '<div class="receipt-row" style="color:#0f172a; font-weight:800;"><span>⭐ Total Balance:</span><span>' + current + ' pts</span></div>' +
         '<div class="receipt-row receipt-total"><span>TOTAL DUE:</span> <span>R' + finalTot.toFixed(2) + '</span></div></div></div>';
+      const waContainer = document.getElementById('receipt-wa-action');
+      if (waContainer) {
+        const waMsg = encodeURIComponent('Hi Davidsonville Community Store! Confirming my Order #' + order.id + ' (Total: R' + finalTot.toFixed(2) + ').');
+        waContainer.innerHTML = '<a href="https://wa.me/27646297453?text=' + waMsg + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:0.5rem;width:100%;padding:0.75rem;background:#16a34a;color:#fff;text-decoration:none;border-radius:12px;font-weight:800;font-size:0.9rem;">💬 Share Order #' + order.id + ' via WhatsApp</a>';
+      }
       document.getElementById('receipt-modal').style.display = 'flex';
     }
 
@@ -1201,10 +1260,11 @@
         isSubmittingOrder = false;
       }
     }
+
     function saveOrderAsFavorite(id) {
       const state = getSharedState(); const o = (state.orders || []).find(x => String(x.id) === String(id));
       if (!o) return; const favName = prompt('Enter a label for this favorite order:', 'Order #' + o.id);
-      if (!favName) return; favorites.push({ id: 'fav_' + Date.now(), name: favName, items: [...o.items] });
+      if (!favName) return; favorites.push({ id: 'fav_' + ((window.crypto && typeof window.crypto.randomUUID === 'function') ? window.crypto.randomUUID() : (Date.now() + '_' + Math.random().toString(36).slice(2, 8))), name: favName, items: [...o.items] });
       localStorage.setItem('dcs_favorites', JSON.stringify(favorites)); renderFavorites(); alert('Saved to Favorites!');
     }
 
@@ -1290,12 +1350,13 @@
       renderRecentOrdersCarousel();
       alert('Order history archived.');
     }
+
     function renderOrderHistory() {
       const container = document.getElementById('order-history-list'); if (!container) return;
       const state = getSharedState();
       const myOrders = (state.orders || []).filter(o => client && cleanAndValidatePhone(String(o.phone || '')) === client.phone.trim() && !o.archived);
       if (myOrders.length === 0) { container.innerHTML = '<p style="font-size:0.85rem; color:var(--muted);">No past orders found.</p>'; return; }
-      container.innerHTML = myOrders.map(o => '<div style="padding:.6rem 0; border-bottom:1px dashed var(--border);"><div style="display:flex; justify-content:space-between; align-items:center;"><div><strong style="color:var(--primary);">#' + o.id + '</strong> (' + o.date + ')<br><span style="font-size:0.75rem; color:var(--brand); font-weight:bold;">Status: ' + (o.stage || 'received').toUpperCase() + '</span></div><div style="display:flex; gap:6px;"><button onclick="showDigitalReceiptFromId(\\'' + o.id + '\\')" style="font-size:0.72rem; font-weight:800; padding:0.35rem 0.6rem; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">🧾 Slip</button></div></div>' + renderOrderItemsList(o.items) + '</div>').join('');
+      container.innerHTML = myOrders.map(o => '<div style="padding:.6rem 0; border-bottom:1px dashed var(--border);"><div style="display:flex; justify-content:space-between; align-items:center;"><div><strong style="color:var(--primary);">#' + o.id + '</strong> (' + o.date + ')<br><span style="font-size:0.75rem; color:var(--brand); font-weight:bold;">Status: ' + (o.stage || 'received').toUpperCase() + '</span></div><div style="display:flex; gap:6px;"><button onclick="showDigitalReceiptFromId(\'' + o.id + '\')" style="font-size:0.72rem; font-weight:800; padding:0.35rem 0.6rem; background:var(--primary); color:white; border:none; border-radius:6px; cursor:pointer;">🧾 Slip</button></div></div>' + renderOrderItemsList(o.items) + '</div>').join('');
     }
   </script>
 </body>
