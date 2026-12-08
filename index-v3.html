@@ -3,7 +3,7 @@
 <head>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Davidsonville Community Store | Online Storefront</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -176,6 +176,77 @@
 
     @media (max-width: 360px) {
       .dropdown-content-grid, #featured-products-grid { grid-template-columns: 1fr !important; }
+    }
+
+    /* Strict Mobile & Tablet Viewport Lock (Zero Horizontal Movement) */
+    html {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      position: relative;
+    }
+    header, .hero-banner-container, .hero-banner, .special-spotlight-banner,
+    .container, aside, main, .card, .menu-category-dropdown, .dropdown-content-grid,
+    .item-card, .modal-content, .receipt-box {
+      max-width: 100%;
+      min-width: 0;
+    }
+    /* Prevent long UUID order IDs or text from stretching cards/modals sideways */
+    .receipt-box, .receipt-box div, .receipt-row span,
+    #active-orders-tracker-container, #live-tracker-body, #order-history-list,
+    .toast-alert, .toast-alert div {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    /* Use transform instead of negative right offset so mobile browsers never expand page width */
+    .cart-drawer {
+      right: 0 !important;
+      transform: translateX(105%);
+      transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1);
+      visibility: hidden;
+    }
+    .cart-drawer.open {
+      right: 0 !important;
+      transform: translateX(0);
+      visibility: visible;
+    }
+    /* Constrain spotlight glow cleanly */
+    .special-spotlight-banner {
+      contain: paint;
+    }
+    @media (max-width: 768px) {
+      .hero-banner-container, .container {
+        width: 100%;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+      }
+      .cart-row {
+        gap: 0.5rem;
+      }
+      .cart-row > div:first-child {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .cart-row > div:last-child {
+        flex-shrink: 0;
+      }
+    }
+    @media (max-width: 420px) {
+      main > .card:first-child > div:first-child {
+        flex-wrap: wrap;
+      }
+      main > .card:first-child > div:first-child button {
+        width: 100%;
+      }
     }
   </style>
 </head>
