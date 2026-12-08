@@ -354,6 +354,7 @@
     let isSubmittingOrder = false;
     let pendingUpsellItem = null;
     let dbInventory = {};
+    let dbStock = {};
 
     const catalog = [
       { id: 'ch1', name: 'SMALL CHIPS', category: 'Chips', price: 10, img: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=500&q=80' },
@@ -388,7 +389,9 @@
 
     function isItemSoldOut(itemId) {
       if (!itemId) return false;
-      return dbInventory[itemId] === false;
+      if (dbInventory[itemId] === false) return true;
+      if (dbStock[itemId] !== undefined && dbStock[itemId] !== null && Number(dbStock[itemId]) <= 0) return true;
+      return false;
     }
 
     async function fetchStorefrontInventory() {
@@ -398,6 +401,7 @@
           dbInventory = {};
           data.forEach(row => {
             dbInventory[row.item_id] = row.available;
+            dbStock[row.item_id] = row.stock_qty;
           });
         }
       } catch (e) { console.error(e); }
@@ -721,7 +725,7 @@
       if (!phone || phone.length < 10) { alert('Please enter a valid South African phone number (e.g. 0646297453)'); return; }
       if (!pin || pin.length < 4) { alert('Please enter your account PIN or password (at least 4 characters).'); return; }
       try {
-        const { data, error } = await supabaseClient.from('clients').select('*').eq('phone', phone).single();
+        const { data, error } = await supabaseClient.from('clients').select('name,phone,address,points,pin_hash').eq('phone', phone).single();
         if (error || !data) { alert('Account not found with number ' + phone + '. Please register first.'); return; }
         const enteredHash = await hashAccountPin(pin);
         if (!data.pin_hash || (data.pin_hash !== enteredHash && data.pin_hash !== pin)) {
@@ -764,6 +768,10 @@
 
     function logoutClient() {
       client = null; localStorage.removeItem('dcs_client'); isRedeemingPoints = false;
+      const phoneEl = document.getElementById('login-phone');
+      const pinEl = document.getElementById('login-pin');
+      if (phoneEl) phoneEl.value = '';
+      if (pinEl) pinEl.value = '';
       renderProfileData();
       renderCart();
       renderTrackers();
