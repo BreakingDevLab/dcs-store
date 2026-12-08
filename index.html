@@ -1089,7 +1089,7 @@
             alert('Sorry, these item(s) just sold out or lack stock: ' + unavailableList + '.');
             await fetchStorefrontInventory();
           } else {
-            alert('Could not verify order items (' + (res.error_code || 'ERROR') + '). Please refresh and try again.');
+            alert(JSON.stringify(res, null, 2));
           }
           return;
         }
