@@ -945,7 +945,7 @@
     }
 
     function addRecommendation(itemId) {
-      if (itemId === 'drink_coke') {
+      if (itemId === 'drink_coke' || itemId === 'dr1') {
         const drinkItem = { id: 'drink_rec_' + Date.now(), name: '🥤 Coke (Add-on)', category: 'Drinks', price: 10, qty: 1, img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=500&q=80' };
         cart.push(drinkItem);
       } else {
