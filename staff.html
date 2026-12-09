@@ -181,20 +181,50 @@
     }
     .panel-header h2 { font-size: 1.05rem; font-weight: 900; }
 
-    .kds-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
-    .order-card {
-      border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem; background: #fff;
-      display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
+    /* KDS Kanban Board */
+    .kanban-board {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.95rem;
+      align-items: start;
     }
+    .kanban-col {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 14px;
+      padding: 0.75rem; min-height: 440px; display: flex; flex-direction: column; gap: 0.7rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .kanban-col.drag-over {
+      background: #fef3c7; border-color: var(--brand);
+    }
+    .kanban-col-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.35rem 0.45rem 0.55rem; border-bottom: 2px solid var(--border);
+    }
+    .kanban-col-title {
+      font-size: 0.82rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em;
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .kanban-col-count {
+      background: #fff; border: 1px solid var(--border); color: var(--primary);
+      font-size: 0.75rem; font-weight: 900; padding: 0.15rem 0.55rem; border-radius: 999px;
+    }
+    .kanban-cards { display: flex; flex-direction: column; gap: 0.7rem; }
+    .order-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; background: #fff;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04); cursor: grab;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem;
+    }
+    .order-card:active { cursor: grabbing; opacity: 0.85; }
     .order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
     .stage-pill {
-      padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
+      padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 900;
       background: var(--warn-bg); color: #92400e; text-transform: uppercase;
     }
-    .order-items { list-style: none; font-size: 0.84rem; background: #f8fafc; padding: 0.6rem 0.7rem; border-radius: 8px; }
+    .stage-pill.ready { background: var(--ok-bg); color: var(--ok); }
+    .stage-pill.completed { background: #e2e8f0; color: #334155; }
+    .order-items { list-style: none; font-size: 0.82rem; background: #f8fafc; padding: 0.55rem 0.65rem; border-radius: 8px; }
     .order-items li { display: flex; justify-content: space-between; padding: 0.2rem 0; border-bottom: 1px dotted var(--border); }
     .order-items li:last-child { border-bottom: none; }
-    .order-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .order-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .order-actions .btn { flex: 1 1 auto; text-align: center; padding: 0.45rem 0.6rem; font-size: 0.76rem; }
 
     .audit-list { display: flex; flex-direction: column; gap: 0.6rem; }
     .audit-row {
@@ -216,12 +246,12 @@
     }
 
     @media (max-width: 960px) {
-      .summary-grid, .kds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-grid, .kanban-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
       .main-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stock-grid, .kds-grid, .category-breakdown, .summary-grid { grid-template-columns: 1fr; }
+      .stock-grid, .kanban-board, .category-breakdown, .summary-grid { grid-template-columns: 1fr; }
       .header-right { width: 100%; justify-content: space-between; }
     }
   </style>
@@ -250,18 +280,20 @@
       <button id="nav-analytics" class="nav-tab" onclick="switchMainTab('analytics')">📈 Analytics</button>
     </nav>
 
-    <!-- 📊 KDS PANEL -->
+    <!-- 📊 KDS KANBAN PANEL -->
     <section id="panel-kds" class="view-panel">
-      <div class="panel-card">
-        <div class="panel-header">
-          <h2>📊 Kitchen Display System (KDS)</h2>
-          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-            <button class="btn" onclick="setKdsFilter('active')">Active Orders</button>
-            <button class="btn" onclick="setKdsFilter('completed')">Completed</button>
-            <button class="btn" onclick="setKdsFilter('all')">All</button>
+      <div class="panel-card" style="background:transparent; border:none; box-shadow:none; padding:0;">
+        <div class="panel-header" style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius); padding:0.9rem 1.1rem; box-shadow:var(--shadow);">
+          <div>
+            <h2>📊 Kitchen Display Kanban</h2>
+            <div class="item-meta">Drag tickets across columns or tap a button to move order stage</div>
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+            <span id="kds-total-pill" class="cat-count-pill">0 Orders</span>
+            <button class="btn" onclick="addDemoKdsOrder()">+ Test Ticket</button>
           </div>
         </div>
-        <div id="kds-orders-grid" class="kds-grid"></div>
+        <div id="kds-kanban-board" class="kanban-board"></div>
       </div>
     </section>
 
@@ -565,21 +597,27 @@
                         <span class="status-badge ${isSoldOut ? 'out' : 'avail'}">${isSoldOut ? 'SOLD OUT' : 'AVAILABLE'}</span>
                       </div>
 
-                      <div class="qty-box" style="margin-top:0.75rem;">
-                        <span class="qty-label">Kitchen Stock</span>
-                        <div class="qty-controls">
-                          <button class="qty-btn" onclick="adjustQty('${item.id}', -1)" title="Decrease stock">−</button>
-                          <input id="qty-${item.id}" class="qty-input" type="number" min="0" step="1" value="${qty}" onchange="onQtyInputChange('${item.id}', this.value)" />
-                          <button class="qty-btn" onclick="adjustQty('${item.id}', 1)" title="Increase stock">+</button>
+                      ${isSoldOut ? `
+                        <div class="qty-box" style="margin-top:0.75rem; justify-content:center; background:#fff1f2; border-color:#fecdd3;">
+                          <span class="qty-label" style="color:var(--danger);">Hidden from customer menu</span>
                         </div>
-                      </div>
+                      ` : `
+                        <div class="qty-box" style="margin-top:0.75rem;">
+                          <span class="qty-label">Kitchen Stock</span>
+                          <div class="qty-controls">
+                            <button class="qty-btn" onclick="adjustQty('${item.id}', -1)" title="Decrease stock">−</button>
+                            <input id="qty-${item.id}" class="qty-input" type="number" min="0" step="1" value="${qty}" onchange="onQtyInputChange('${item.id}', this.value)" />
+                            <button class="qty-btn" onclick="adjustQty('${item.id}', 1)" title="Increase stock">+</button>
+                          </div>
+                        </div>
+                      `}
                     </div>
 
-                    <div class="card-actions">
+                    <div class="card-actions" style="${isSoldOut ? 'grid-template-columns: 1fr;' : ''}">
                       <button class="toggle-btn ${isSoldOut ? 'mark-avail' : 'mark-out'}" onclick="toggleItemStatus('${item.id}')">
-                        ${isSoldOut ? '✓ Mark Available' : '✕ Mark Sold Out'}
+                        ${isSoldOut ? '✓ Make Available (10)' : '✕ Mark Sold Out'}
                       </button>
-                      <button class="save-btn" onclick="saveItemStock('${item.id}')">Save</button>
+                      ${isSoldOut ? '' : `<button class="save-btn" onclick="saveItemStock('${item.id}')">Save</button>`}
                     </div>
                   </div>
                 `;
@@ -690,9 +728,19 @@
       } catch (e) {}
     }
 
-    function setKdsFilter(mode) {
-      kdsFilter = mode;
-      renderKdsPanel();
+    const KANBAN_COLUMNS = [
+      { key: 'received', label: '🟡 New / Received' },
+      { key: 'preparing', label: '🔥 Preparing' },
+      { key: 'ready', label: '✅ Ready for Pickup' },
+      { key: 'completed', label: '📦 Completed' }
+    ];
+
+    function normalizeStage(raw) {
+      const s = String(raw || 'received').toLowerCase().trim();
+      if (s === 'preparing' || s === 'cooking' || s === 'in-progress') return 'preparing';
+      if (s === 'ready' || s === 'pickup' || s === 'ready-for-pickup') return 'ready';
+      if (s === 'completed' || s === 'order-completed' || s === 'done' || s === 'delivered') return 'completed';
+      return 'received';
     }
 
     function parseItemsSafe(raw) {
@@ -706,55 +754,131 @@
       }
     }
 
+    let draggedOrderId = null;
+
+    function onCardDragStart(ev, orderId) {
+      draggedOrderId = String(orderId);
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', draggedOrderId);
+      }
+    }
+
+    function onColDragOver(ev, colEl) {
+      ev.preventDefault();
+      if (colEl) colEl.classList.add('drag-over');
+    }
+
+    function onColDragLeave(colEl) {
+      if (colEl) colEl.classList.remove('drag-over');
+    }
+
+    function onColDrop(ev, colEl, targetStage) {
+      ev.preventDefault();
+      if (colEl) colEl.classList.remove('drag-over');
+      const id = (ev.dataTransfer && ev.dataTransfer.getData('text/plain')) || draggedOrderId;
+      draggedOrderId = null;
+      if (id) updateOrderStage(id, targetStage);
+    }
+
     async function updateOrderStage(orderId, nextStage) {
       const orders = getOrdersList();
       const updated = orders.map(o => String(o.id) === String(orderId) ? { ...o, stage: nextStage, status: nextStage } : o);
       saveOrdersList(updated);
       renderKdsPanel();
-      recordAudit(`Order #${orderId} → ${nextStage.toUpperCase()}`);
+      if (activeMainTab === 'analytics') renderAnalyticsPanel();
+      recordAudit(`Order #${String(orderId).slice(-6)} → ${nextStage.toUpperCase()}`);
+      showToast(`Order #${String(orderId).slice(-6)} moved to ${nextStage.toUpperCase()}`);
       try {
         await supabaseClient.from('orders').update({ stage: nextStage, status: nextStage }).eq('id', orderId);
       } catch (e) {}
     }
 
-    function renderKdsPanel() {
-      const grid = document.getElementById('kds-orders-grid');
+    function addDemoKdsOrder() {
       const orders = getOrdersList();
-      const filtered = orders.filter(o => {
-        const st = String(o.stage || o.status || 'received').toLowerCase();
-        const done = st === 'completed' || st === 'order-completed' || st === 'cancelled';
-        if (kdsFilter === 'active') return !done;
-        if (kdsFilter === 'completed') return done;
-        return true;
+      const id = 'ORD-' + Math.floor(1000 + Math.random() * 9000);
+      orders.unshift({
+        id,
+        clientName: 'Walk-in Customer',
+        date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        stage: 'received',
+        status: 'received',
+        total: 65,
+        items: [
+          { name: '¼ CHICKEN & CHIPS', qty: 1, price: 45 },
+          { name: 'MEDIUM CHIPS', qty: 1, price: 20 }
+        ]
       });
+      saveOrdersList(orders);
+      renderKdsPanel();
+      recordAudit(`Added test ticket #${id}`);
+    }
 
-      if (!filtered.length) {
-        grid.innerHTML = '<div class="stat-card" style="grid-column:1/-1; text-align:center; color:var(--muted);">No orders in this KDS view.</div>';
-        return;
-      }
+    function renderKdsPanel() {
+      const board = document.getElementById('kds-kanban-board');
+      const orders = getOrdersList();
+      const totalPill = document.getElementById('kds-total-pill');
+      if (totalPill) totalPill.textContent = `${orders.length} Order${orders.length === 1 ? '' : 's'}`;
 
-      grid.innerHTML = filtered.map(o => {
-        const st = String(o.stage || o.status || 'received').toLowerCase();
-        const items = parseItemsSafe(o.items);
+      board.innerHTML = KANBAN_COLUMNS.map(col => {
+        const colOrders = orders.filter(o => normalizeStage(o.stage || o.status) === col.key);
         return `
-          <div class="order-card">
-            <div>
-              <div class="order-top">
-                <div>
-                  <strong>#${String(o.id).slice(-8)}</strong>
-                  <div class="item-meta">${o.clientName || o.customer_name || 'Customer'} • ${o.date || ''}</div>
-                </div>
-                <span class="stage-pill">${st}</span>
-              </div>
-              <ul class="order-items" style="margin-top:0.65rem;">
-                ${items.map(it => `<li><span><strong>${it.qty || 1}x</strong> ${it.name || it.title || 'Item'}</span><span>R${Number((it.qty || 1) * (it.price || 0)).toFixed(2)}</span></li>`).join('')}
-              </ul>
-              ${o.instructions || o.notes ? `<div class="item-meta" style="margin-top:0.5rem;">Note: ${o.instructions || o.notes}</div>` : ''}
+          <div class="kanban-col"
+               ondragover="onColDragOver(event, this)"
+               ondragleave="onColDragLeave(this)"
+               ondrop="onColDrop(event, this, '${col.key}')">
+            <div class="kanban-col-header">
+              <span class="kanban-col-title">${col.label}</span>
+              <span class="kanban-col-count">${colOrders.length}</span>
             </div>
-            <div class="order-actions">
-              <button class="btn" onclick="updateOrderStage('${o.id}', 'preparing')">Preparing</button>
-              <button class="btn btn-ok" onclick="updateOrderStage('${o.id}', 'ready')">Ready</button>
-              <button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'completed')">Complete</button>
+            <div class="kanban-cards">
+              ${colOrders.length ? colOrders.map(o => {
+                const st = normalizeStage(o.stage || o.status);
+                const items = parseItemsSafe(o.items);
+                const orderTotal = Number(o.total || items.reduce((s, it) => s + (Number(it.qty || 1) * Number(it.price || 0)), 0));
+                let actionBtns = '';
+                if (st === 'received') {
+                  actionBtns = `<button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'preparing')">Start Preparing →</button>`;
+                } else if (st === 'preparing') {
+                  actionBtns = `
+                    <button class="btn" onclick="updateOrderStage('${o.id}', 'received')">← Back</button>
+                    <button class="btn btn-ok" onclick="updateOrderStage('${o.id}', 'ready')">Mark Ready →</button>
+                  `;
+                } else if (st === 'ready') {
+                  actionBtns = `
+                    <button class="btn" onclick="updateOrderStage('${o.id}', 'preparing')">← Prep</button>
+                    <button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'completed')">Complete ✓</button>
+                  `;
+                } else {
+                  actionBtns = `<button class="btn" onclick="updateOrderStage('${o.id}', 'ready')">↺ Reopen</button>`;
+                }
+
+                return `
+                  <div class="order-card" draggable="true" ondragstart="onCardDragStart(event, '${o.id}')">
+                    <div>
+                      <div class="order-top">
+                        <div>
+                          <strong>#${String(o.id).slice(-8)}</strong>
+                          <div class="item-meta">${o.clientName || o.customer_name || 'Customer'} • ${o.date || ''}</div>
+                        </div>
+                        <span class="stage-pill ${st}">${st}</span>
+                      </div>
+                      <ul class="order-items" style="margin-top:0.6rem;">
+                        ${items.map(it => `<li><span><strong>${it.qty || 1}x</strong> ${it.name || it.title || 'Item'}</span><span>R${Number((it.qty || 1) * (it.price || 0)).toFixed(2)}</span></li>`).join('')}
+                      </ul>
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.45rem; font-size:0.8rem;">
+                        <span class="item-meta" style="margin:0;">${o.instructions || o.notes ? 'Note: ' + (o.instructions || o.notes) : 'Standard prep'}</span>
+                        <strong>R${orderTotal.toFixed(2)}</strong>
+                      </div>
+                    </div>
+                    <div class="order-actions">${actionBtns}</div>
+                  </div>
+                `;
+              }).join('') : `
+                <div style="text-align:center; padding:2rem 0.75rem; color:var(--muted); font-size:0.82rem; border:1px dashed var(--border); border-radius:10px; background:rgba(255,255,255,0.6);">
+                  Drop ticket here
+                </div>
+              `}
             </div>
           </div>
         `;
