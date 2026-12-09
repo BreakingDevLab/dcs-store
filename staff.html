@@ -4,7 +4,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👨‍🍳</text></svg>">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-  <title>Davidsonville Store | Kitchen & Stock Control (Staff)</title>
+  <title>Davidsonville Store | Staff Operations & Stock Control</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -17,36 +17,40 @@
       --border: #e2e8f0;
       --ok: #16a34a;
       --ok-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
       --danger: #dc2626;
       --danger-bg: #fee2e2;
       --radius: 14px;
-      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    html, body { width: 100%; max-width: 100%; overflow-x: clip; background: var(--bg-page); color: var(--primary); min-height: 100vh; padding-bottom: 48px; }
+    html, body { width: 100%; max-width: 100%; overflow-x: clip; background: var(--bg-page); color: var(--primary); min-height: 100vh; padding-bottom: 56px; }
 
     header {
       background: rgba(15, 23, 42, 0.98); color: #fff; padding: 0.9rem 1.25rem;
       position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap;
       align-items: center; justify-content: space-between; gap: 0.75rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
     }
     .brand { display: flex; align-items: center; gap: 0.75rem; }
     .brand-badge {
       width: 42px; height: 42px; border-radius: 11px; background: var(--brand-gradient);
       display: flex; align-items: center; justify-content: center; font-size: 1.25rem;
     }
-    .brand h1 { font-size: 1.1rem; font-weight: 800; line-height: 1.15; }
-    .brand p { font-size: 0.75rem; color: #94a3b8; }
+    .brand h1 { font-size: 1.08rem; font-weight: 800; line-height: 1.15; }
+    .brand p { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
     .header-right { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .pill {
-      padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+      padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
       background: rgba(255, 255, 255, 0.1); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .pill.live { background: rgba(34, 197, 94, 0.18); color: #4ade80; border-color: rgba(74, 222, 128, 0.3); }
+    .pill.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(74, 222, 128, 0.28); }
+
     .btn {
-      padding: 0.55rem 0.9rem; border-radius: 10px; border: 1px solid var(--border);
-      background: #fff; color: var(--primary); font-weight: 800; font-size: 0.82rem; cursor: pointer;
+      padding: 0.52rem 0.88rem; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--primary); font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      transition: background 0.15s ease;
     }
     .btn:hover { background: #f1f5f9; }
     .btn-brand { background: var(--brand-gradient); color: #fff; border: none; }
@@ -55,54 +59,85 @@
 
     .wrap { max-width: 1200px; margin: 1.25rem auto; padding: 0 1rem; }
 
+    /* Main Workspace Tabs: 📊 KDS | ⚡ Stock | 📋 Audit | 📈 Analytics */
+    .main-nav {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem;
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0.6rem; box-shadow: var(--shadow); margin-bottom: 1.25rem;
+    }
+    .nav-tab {
+      padding: 0.7rem 0.85rem; border-radius: 10px; border: none; background: transparent;
+      color: var(--muted); font-weight: 900; font-size: 0.86rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover { background: #f1f5f9; color: var(--primary); }
+    .nav-tab.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16); }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* Summary Cards */
     .summary-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; margin-bottom: 1.25rem;
     }
     .stat-card {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 0.95rem 1rem; box-shadow: var(--shadow);
+      padding: 1rem 1.1rem; box-shadow: var(--shadow);
     }
-    .stat-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .stat-val { font-size: 1.45rem; font-weight: 900; margin-top: 0.25rem; }
+    .stat-label { font-size: 0.72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.5rem; font-weight: 900; margin-top: 0.3rem; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
 
+    /* Toolbar & Category Filter */
     .toolbar {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 1rem; box-shadow: var(--shadow); margin-bottom: 1.25rem;
+      padding: 1rem 1.1rem; box-shadow: var(--shadow); margin-bottom: 1.25rem;
     }
-    .toolbar-top { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.85rem; }
+    .toolbar-top { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.9rem; }
     .toolbar-top input {
       flex: 1 1 220px; padding: 0.7rem 0.9rem; border-radius: 10px;
       border: 1px solid var(--border); font-size: 16px; outline: none;
     }
+    .toolbar-top input:focus { border-color: var(--brand); }
     .cat-tabs { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; }
     .cat-tab {
-      flex: 0 0 auto; padding: 0.45rem 0.85rem; border-radius: 999px;
+      flex: 0 0 auto; padding: 0.45rem 0.9rem; border-radius: 999px;
       border: 1px solid var(--border); background: #fff; color: var(--muted);
       font-weight: 800; font-size: 0.8rem; cursor: pointer;
     }
-    .cat-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .cat-tab.active { background: var(--brand); color: #fff; border-color: var(--brand); }
 
-    .category-section { margin-bottom: 1.5rem; }
+    /* Category Sections & Stock Cards */
+    .category-section { margin-bottom: 1.65rem; }
     .category-heading {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
-      margin-bottom: 0.75rem; padding-bottom: 0.45rem; border-bottom: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;
+      margin-bottom: 0.85rem; padding-bottom: 0.55rem; border-bottom: 2px solid var(--border);
     }
-    .category-heading h2 { font-size: 1.05rem; font-weight: 900; }
-    .cat-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .category-heading h2 { font-size: 1.05rem; font-weight: 900; display: flex; align-items: center; gap: 0.5rem; }
+    .cat-count-pill {
+      font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 999px;
+      background: #f1f5f9; color: var(--primary);
+    }
+    .cat-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .cat-bulk-input {
+      width: 72px; padding: 0.42rem 0.5rem; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 0.85rem; font-weight: 800; text-align: center;
+    }
 
     .stock-grid {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.95rem;
     }
     .stock-card {
       background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 0.95rem; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
+      padding: 1rem; box-shadow: var(--shadow); display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem;
     }
     .stock-card.sold-out { border-color: #fca5a5; background: #fffafa; }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
-    .item-name { font-size: 0.92rem; font-weight: 900; line-height: 1.25; }
-    .item-meta { font-size: 0.76rem; color: var(--muted); margin-top: 0.2rem; font-weight: 600; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
+    .item-name { font-size: 0.92rem; font-weight: 900; line-height: 1.3; }
+    .item-meta { font-size: 0.76rem; color: var(--muted); margin-top: 0.25rem; font-weight: 600; }
     .status-badge {
-      padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
+      padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
       white-space: nowrap; flex-shrink: 0;
     }
     .status-badge.avail { background: var(--ok-bg); color: var(--ok); }
@@ -110,7 +145,7 @@
 
     .qty-box {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
-      padding: 0.6rem 0.7rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      padding: 0.65rem 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     }
     .qty-label { font-size: 0.76rem; font-weight: 800; color: var(--muted); }
     .qty-controls { display: flex; align-items: center; gap: 0.35rem; }
@@ -123,16 +158,55 @@
       border-radius: 8px; font-weight: 900; font-size: 0.9rem; background: #fff; color: var(--primary);
     }
 
-    .card-actions { display: grid; grid-template-columns: 1fr auto; gap: 0.45rem; }
+    .card-actions { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
     .toggle-btn {
-      padding: 0.58rem 0.75rem; border-radius: 10px; border: none;
+      padding: 0.6rem 0.75rem; border-radius: 10px; border: none;
       font-weight: 900; font-size: 0.8rem; cursor: pointer;
     }
     .toggle-btn.mark-out { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
     .toggle-btn.mark-avail { background: var(--ok); color: #fff; }
     .save-btn {
-      padding: 0.58rem 0.7rem; border-radius: 10px; border: 1px solid var(--border);
+      padding: 0.6rem 0.75rem; border-radius: 10px; border: 1px solid var(--border);
       background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer;
+    }
+
+    /* KDS, Audit, and Analytics Cards */
+    .panel-card {
+      background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.1rem; box-shadow: var(--shadow); margin-bottom: 1rem;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;
+      margin-bottom: 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);
+    }
+    .panel-header h2 { font-size: 1.05rem; font-weight: 900; }
+
+    .kds-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+    .order-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 0.95rem; background: #fff;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
+    }
+    .order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .stage-pill {
+      padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
+      background: var(--warn-bg); color: #92400e; text-transform: uppercase;
+    }
+    .order-items { list-style: none; font-size: 0.84rem; background: #f8fafc; padding: 0.6rem 0.7rem; border-radius: 8px; }
+    .order-items li { display: flex; justify-content: space-between; padding: 0.2rem 0; border-bottom: 1px dotted var(--border); }
+    .order-items li:last-child { border-bottom: none; }
+    .order-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+
+    .audit-list { display: flex; flex-direction: column; gap: 0.6rem; }
+    .audit-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+      padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;
+      font-size: 0.84rem;
+    }
+
+    .category-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+    .cat-stat-box {
+      border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem; background: #f8fafc;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
     }
 
     .toast {
@@ -141,12 +215,13 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); z-index: 300; display: none;
     }
 
-    @media (max-width: 900px) {
-      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 960px) {
+      .summary-grid, .kds-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 600px) {
-      .stock-grid { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .main-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stock-grid, .kds-grid, .category-breakdown, .summary-grid { grid-template-columns: 1fr; }
       .header-right { width: 100%; justify-content: space-between; }
     }
   </style>
@@ -156,55 +231,130 @@
     <div class="brand">
       <div class="brand-badge">👨‍🍳</div>
       <div>
-        <h1>Kitchen & Stock Control</h1>
-        <p>Davidsonville Community Store • Staff Console</p>
+        <h1>Davidsonville Store • Staff Console</h1>
+        <p>3 Wagenaar St • Kitchen & Stock Operations</p>
       </div>
     </div>
     <div class="header-right">
-      <span id="sync-pill" class="pill live">● Syncing Stock</span>
-      <button class="btn" onclick="refreshStock()">↻ Refresh</button>
+      <span id="sync-pill" class="pill live">● Syncing Live</span>
+      <button class="btn" onclick="refreshAll()">↻ Refresh</button>
       <a class="btn btn-brand" href="index.html" style="text-decoration:none;">🛒 Storefront</a>
     </div>
   </header>
 
   <div class="wrap">
-    <div class="summary-grid">
-      <div class="stat-card">
-        <div class="stat-label">Menu Items</div>
-        <div id="stat-total-items" class="stat-val">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Available Now</div>
-        <div id="stat-available-items" class="stat-val" style="color:var(--ok);">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Sold Out</div>
-        <div id="stat-soldout-items" class="stat-val" style="color:var(--danger);">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Total Stock Units</div>
-        <div id="stat-total-units" class="stat-val" style="color:var(--brand);">0</div>
-      </div>
-    </div>
+    <nav class="main-nav" aria-label="Staff sections">
+      <button id="nav-kds" class="nav-tab" onclick="switchMainTab('kds')">📊 KDS</button>
+      <button id="nav-stock" class="nav-tab active" onclick="switchMainTab('stock')">⚡ Stock</button>
+      <button id="nav-audit" class="nav-tab" onclick="switchMainTab('audit')">📋 Audit</button>
+      <button id="nav-analytics" class="nav-tab" onclick="switchMainTab('analytics')">📈 Analytics</button>
+    </nav>
 
-    <div class="toolbar">
-      <div class="toolbar-top">
-        <input id="search-box" type="text" placeholder="Search item name, ID, or category..." oninput="renderStockBoard()" />
-        <button class="btn btn-ok" onclick="setAllInView(true)">✓ All Available</button>
-        <button class="btn btn-danger" onclick="setAllInView(false)">✕ All Sold Out</button>
+    <!-- 📊 KDS PANEL -->
+    <section id="panel-kds" class="view-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>📊 Kitchen Display System (KDS)</h2>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <button class="btn" onclick="setKdsFilter('active')">Active Orders</button>
+            <button class="btn" onclick="setKdsFilter('completed')">Completed</button>
+            <button class="btn" onclick="setKdsFilter('all')">All</button>
+          </div>
+        </div>
+        <div id="kds-orders-grid" class="kds-grid"></div>
       </div>
-      <div id="category-tabs" class="cat-tabs"></div>
-    </div>
+    </section>
 
-    <div id="stock-board"></div>
+    <!-- ⚡ STOCK PANEL -->
+    <section id="panel-stock" class="view-panel active">
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-label">Menu Items</div>
+          <div id="stat-total-items" class="stat-val">0</div>
+          <div class="stat-sub">Across all food categories</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Available Now</div>
+          <div id="stat-available-items" class="stat-val" style="color:var(--ok);">0</div>
+          <div class="stat-sub">Live on customer menu</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sold Out</div>
+          <div id="stat-soldout-items" class="stat-val" style="color:var(--danger);">0</div>
+          <div class="stat-sub">Hidden from ordering</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Kitchen Stock Units</div>
+          <div id="stat-total-units" class="stat-val" style="color:var(--brand);">0</div>
+          <div class="stat-sub">Total portions available</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-top">
+          <input id="search-box" type="text" placeholder="Search item name, code, or category..." oninput="renderStockBoard()" />
+          <button class="btn btn-ok" onclick="setAllInView(true)">✓ All Available</button>
+          <button class="btn btn-danger" onclick="setAllInView(false)">✕ All Sold Out</button>
+        </div>
+        <div id="category-tabs" class="cat-tabs"></div>
+      </div>
+
+      <div id="stock-board"></div>
+    </section>
+
+    <!-- 📋 AUDIT PANEL -->
+    <section id="panel-audit" class="view-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>📋 Stock & Kitchen Audit Log</h2>
+          <button class="btn" onclick="clearAuditLog()">Clear Log</button>
+        </div>
+        <div id="audit-log-list" class="audit-list"></div>
+      </div>
+    </section>
+
+    <!-- 📈 ANALYTICS PANEL -->
+    <section id="panel-analytics" class="view-panel">
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-label">Tracked Orders</div>
+          <div id="ana-orders-count" class="stat-val">0</div>
+          <div class="stat-sub">From local & cloud sync</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Order Volume</div>
+          <div id="ana-revenue" class="stat-val" style="color:var(--ok);">R0.00</div>
+          <div class="stat-sub">Gross order total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Low Stock (&le; 5)</div>
+          <div id="ana-low-stock" class="stat-val" style="color:var(--warn);">0</div>
+          <div class="stat-sub">Needs kitchen prep</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Stock Value</div>
+          <div id="ana-stock-value" class="stat-val" style="color:var(--brand);">R0.00</div>
+          <div class="stat-sub">Available portions &times; price</div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>📈 Stock by Food Category</h2>
+        </div>
+        <div id="category-analytics-grid" class="category-breakdown"></div>
+      </div>
+    </section>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
+    const SHARED_KEY = 'davidsonville_app_state_v15';
     const SUPABASE_URL = 'https://qbmszgddepljxqxynyxv.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFibXN6Z2RkZXBsanhxeHlueXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODUzMzcsImV4cCI6MjEwNjE2MTMzN30.Xn96bQzIKht44_6IYTkXMY6wk3sT2uf2IJtbOhW1WgU';
     const LOCAL_STOCK_KEY = 'dcs_staff_stock_cache_v1';
+    const AUDIT_LOG_KEY = 'dcs_staff_audit_log_v1';
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false },
@@ -252,10 +402,13 @@
       { id: 'dr3', name: 'FANTA (ADD-ON)', category: 'Drinks', price: 10 }
     ];
 
+    let activeMainTab = 'stock';
     let activeCategory = 'ALL';
+    let kdsFilter = 'active';
     let stockMap = {};
+    let auditLog = [];
 
-    function initDefaultStockMap() {
+    function initStockMap() {
       const map = {};
       MENU_ITEMS.forEach(item => {
         map[item.id] = { available: true, stock_qty: 20 };
@@ -269,7 +422,34 @@
       return map;
     }
 
-    function saveLocalCache() {
+    function loadAuditLog() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(AUDIT_LOG_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function recordAudit(actionText) {
+      const entry = {
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        text: actionText
+      };
+      auditLog.unshift(entry);
+      auditLog = auditLog.slice(0, 60);
+      try { localStorage.setItem(AUDIT_LOG_KEY, JSON.stringify(auditLog)); } catch (e) {}
+      renderAuditPanel();
+    }
+
+    function clearAuditLog() {
+      auditLog = [];
+      try { localStorage.removeItem(AUDIT_LOG_KEY); } catch (e) {}
+      renderAuditPanel();
+    }
+
+    function saveStockCache() {
       try { localStorage.setItem(LOCAL_STOCK_KEY, JSON.stringify(stockMap)); } catch (e) {}
     }
 
@@ -279,6 +459,17 @@
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function switchMainTab(tab) {
+      activeMainTab = tab;
+      ['kds', 'stock', 'audit', 'analytics'].forEach(t => {
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+        document.getElementById('panel-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'kds') renderKdsPanel();
+      if (tab === 'audit') renderAuditPanel();
+      if (tab === 'analytics') renderAnalyticsPanel();
     }
 
     function renderCategoryTabs() {
@@ -297,8 +488,7 @@
       renderStockBoard();
     }
 
-    function updateStats() {
-      const totalItems = MENU_ITEMS.length;
+    function updateStockStats() {
       let availCount = 0;
       let outCount = 0;
       let totalUnits = 0;
@@ -312,14 +502,14 @@
         totalUnits += qty;
       });
 
-      document.getElementById('stat-total-items').textContent = totalItems;
+      document.getElementById('stat-total-items').textContent = MENU_ITEMS.length;
       document.getElementById('stat-available-items').textContent = availCount;
       document.getElementById('stat-soldout-items').textContent = outCount;
       document.getElementById('stat-total-units').textContent = totalUnits;
     }
 
     function renderStockBoard() {
-      updateStats();
+      updateStockStats();
       const q = (document.getElementById('search-box').value || '').trim().toLowerCase();
       const board = document.getElementById('stock-board');
       const catsToRender = activeCategory === 'ALL'
@@ -339,13 +529,24 @@
           return st.available !== false && Number(st.stock_qty || 0) > 0;
         }).length;
 
+        const catUnits = items.reduce((sum, i) => {
+          const st = stockMap[i.id] || { available: true, stock_qty: 0 };
+          return sum + (st.available === false ? 0 : Math.max(0, Number(st.stock_qty || 0)));
+        }, 0);
+
+        const safeCatId = cat.replace(/[^a-zA-Z0-9]/g, '_');
+
         html += `
           <section class="category-section">
             <div class="category-heading">
-              <h2>${cat} <span style="font-size:0.82rem; color:var(--muted); font-weight:700;">(${catAvailable}/${items.length} available)</span></h2>
+              <h2>
+                ${cat}
+                <span class="cat-count-pill">${catAvailable}/${items.length} available • ${catUnits} units</span>
+              </h2>
               <div class="cat-actions">
-                <button class="btn" onclick="setCategoryAvailability('${cat}', true, 20)">Set Category Available (20)</button>
-                <button class="btn" onclick="setCategoryAvailability('${cat}', false, 0)">Set Category Sold Out</button>
+                <input id="cat-qty-${safeCatId}" class="cat-bulk-input" type="number" min="1" value="20" title="Category stock count" />
+                <button class="btn" onclick="applyCategoryStock('${cat}', true)">Set Stock</button>
+                <button class="btn" onclick="applyCategoryStock('${cat}', false)">Sold Out</button>
               </div>
             </div>
             <div class="stock-grid">
@@ -364,8 +565,8 @@
                         <span class="status-badge ${isSoldOut ? 'out' : 'avail'}">${isSoldOut ? 'SOLD OUT' : 'AVAILABLE'}</span>
                       </div>
 
-                      <div class="qty-box" style="margin-top:0.7rem;">
-                        <span class="qty-label">Kitchen Stock Count</span>
+                      <div class="qty-box" style="margin-top:0.75rem;">
+                        <span class="qty-label">Kitchen Stock</span>
                         <div class="qty-controls">
                           <button class="qty-btn" onclick="adjustQty('${item.id}', -1)" title="Decrease stock">−</button>
                           <input id="qty-${item.id}" class="qty-input" type="number" min="0" step="1" value="${qty}" onchange="onQtyInputChange('${item.id}', this.value)" />
@@ -378,7 +579,7 @@
                       <button class="toggle-btn ${isSoldOut ? 'mark-avail' : 'mark-out'}" onclick="toggleItemStatus('${item.id}')">
                         ${isSoldOut ? '✓ Mark Available' : '✕ Mark Sold Out'}
                       </button>
-                      <button class="save-btn" onclick="saveItemStock('${item.id}')">Save Qty</button>
+                      <button class="save-btn" onclick="saveItemStock('${item.id}')">Save</button>
                     </div>
                   </div>
                 `;
@@ -391,12 +592,18 @@
       board.innerHTML = html || '<div class="stat-card" style="text-align:center;">No matching menu items found.</div>';
     }
 
-    async function persistStockRow(itemId, available, stockQty) {
+    async function persistStockRow(itemId, available, stockQty, logReason) {
+      const item = MENU_ITEMS.find(m => m.id === itemId);
+      const itemLabel = item ? item.name : itemId.toUpperCase();
       const cleanQty = Math.max(0, parseInt(stockQty, 10) || 0);
       const finalAvail = Boolean(available) && cleanQty > 0;
       stockMap[itemId] = { available: finalAvail, stock_qty: finalAvail ? cleanQty : 0 };
-      saveLocalCache();
+      saveStockCache();
       renderStockBoard();
+      if (activeMainTab === 'analytics') renderAnalyticsPanel();
+
+      const statusMsg = finalAvail ? `${itemLabel} → ${stockMap[itemId].stock_qty} in stock` : `${itemLabel} → SOLD OUT`;
+      recordAudit(logReason || statusMsg);
 
       try {
         const { error } = await supabaseClient
@@ -410,7 +617,7 @@
         if (error) {
           showToast('Saved locally (check Supabase inventory table)');
         } else {
-          showToast(`Updated ${itemId.toUpperCase()}: ${finalAvail ? stockMap[itemId].stock_qty + ' in stock' : 'SOLD OUT'}`);
+          showToast(statusMsg);
         }
       } catch (err) {
         showToast('Saved locally (network issue)');
@@ -420,21 +627,18 @@
     function adjustQty(itemId, delta) {
       const current = stockMap[itemId] || { available: true, stock_qty: 0 };
       const nextQty = Math.max(0, (Number(current.stock_qty) || 0) + delta);
-      const nextAvail = nextQty > 0;
-      persistStockRow(itemId, nextAvail, nextQty);
+      persistStockRow(itemId, nextQty > 0, nextQty);
     }
 
     function onQtyInputChange(itemId, rawVal) {
       const nextQty = Math.max(0, parseInt(rawVal, 10) || 0);
-      const nextAvail = nextQty > 0;
-      persistStockRow(itemId, nextAvail, nextQty);
+      persistStockRow(itemId, nextQty > 0, nextQty);
     }
 
     function saveItemStock(itemId) {
       const input = document.getElementById('qty-' + itemId);
       const nextQty = Math.max(0, parseInt(input ? input.value : 0, 10) || 0);
-      const nextAvail = nextQty > 0;
-      persistStockRow(itemId, nextAvail, nextQty);
+      persistStockRow(itemId, nextQty > 0, nextQty);
     }
 
     function toggleItemStatus(itemId) {
@@ -448,10 +652,13 @@
       }
     }
 
-    async function setCategoryAvailability(category, makeAvailable, defaultQty) {
+    async function applyCategoryStock(category, makeAvailable) {
+      const safeCatId = category.replace(/[^a-zA-Z0-9]/g, '_');
+      const input = document.getElementById('cat-qty-' + safeCatId);
+      const qty = makeAvailable ? Math.max(1, parseInt(input ? input.value : 20, 10) || 20) : 0;
       const targets = MENU_ITEMS.filter(i => i.category === category);
       for (const item of targets) {
-        await persistStockRow(item.id, makeAvailable, makeAvailable ? defaultQty : 0);
+        await persistStockRow(item.id, makeAvailable, qty, `${category}: ${makeAvailable ? 'set to ' + qty + ' units' : 'marked SOLD OUT'}`);
       }
     }
 
@@ -466,7 +673,154 @@
       }
     }
 
-    async function refreshStock() {
+    function getOrdersList() {
+      try {
+        const st = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}');
+        return Array.isArray(st.orders) ? st.orders : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOrdersList(orders) {
+      try {
+        const st = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}');
+        st.orders = orders;
+        localStorage.setItem(SHARED_KEY, JSON.stringify(st));
+      } catch (e) {}
+    }
+
+    function setKdsFilter(mode) {
+      kdsFilter = mode;
+      renderKdsPanel();
+    }
+
+    function parseItemsSafe(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw;
+      try {
+        const p = JSON.parse(raw);
+        return Array.isArray(p) ? p : [p];
+      } catch (e) {
+        return [{ name: String(raw), qty: 1, price: 0 }];
+      }
+    }
+
+    async function updateOrderStage(orderId, nextStage) {
+      const orders = getOrdersList();
+      const updated = orders.map(o => String(o.id) === String(orderId) ? { ...o, stage: nextStage, status: nextStage } : o);
+      saveOrdersList(updated);
+      renderKdsPanel();
+      recordAudit(`Order #${orderId} → ${nextStage.toUpperCase()}`);
+      try {
+        await supabaseClient.from('orders').update({ stage: nextStage, status: nextStage }).eq('id', orderId);
+      } catch (e) {}
+    }
+
+    function renderKdsPanel() {
+      const grid = document.getElementById('kds-orders-grid');
+      const orders = getOrdersList();
+      const filtered = orders.filter(o => {
+        const st = String(o.stage || o.status || 'received').toLowerCase();
+        const done = st === 'completed' || st === 'order-completed' || st === 'cancelled';
+        if (kdsFilter === 'active') return !done;
+        if (kdsFilter === 'completed') return done;
+        return true;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="stat-card" style="grid-column:1/-1; text-align:center; color:var(--muted);">No orders in this KDS view.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(o => {
+        const st = String(o.stage || o.status || 'received').toLowerCase();
+        const items = parseItemsSafe(o.items);
+        return `
+          <div class="order-card">
+            <div>
+              <div class="order-top">
+                <div>
+                  <strong>#${String(o.id).slice(-8)}</strong>
+                  <div class="item-meta">${o.clientName || o.customer_name || 'Customer'} • ${o.date || ''}</div>
+                </div>
+                <span class="stage-pill">${st}</span>
+              </div>
+              <ul class="order-items" style="margin-top:0.65rem;">
+                ${items.map(it => `<li><span><strong>${it.qty || 1}x</strong> ${it.name || it.title || 'Item'}</span><span>R${Number((it.qty || 1) * (it.price || 0)).toFixed(2)}</span></li>`).join('')}
+              </ul>
+              ${o.instructions || o.notes ? `<div class="item-meta" style="margin-top:0.5rem;">Note: ${o.instructions || o.notes}</div>` : ''}
+            </div>
+            <div class="order-actions">
+              <button class="btn" onclick="updateOrderStage('${o.id}', 'preparing')">Preparing</button>
+              <button class="btn btn-ok" onclick="updateOrderStage('${o.id}', 'ready')">Ready</button>
+              <button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'completed')">Complete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAuditPanel() {
+      const el = document.getElementById('audit-log-list');
+      if (!auditLog.length) {
+        el.innerHTML = '<div style="color:var(--muted); font-size:0.88rem;">No stock or kitchen changes recorded yet.</div>';
+        return;
+      }
+      el.innerHTML = auditLog.map(row => `
+        <div class="audit-row">
+          <span><strong>${row.text}</strong></span>
+          <span class="pill" style="background:#e2e8f0; color:var(--primary); border:none;">${row.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAnalyticsPanel() {
+      const orders = getOrdersList();
+      const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      let lowStockCount = 0;
+      let stockValue = 0;
+
+      MENU_ITEMS.forEach(item => {
+        const st = stockMap[item.id] || { available: true, stock_qty: 0 };
+        const qty = Math.max(0, Number(st.stock_qty || 0));
+        const avail = st.available !== false && qty > 0;
+        if (!avail || qty <= 5) lowStockCount++;
+        if (avail) stockValue += qty * Number(item.price || 0);
+      });
+
+      document.getElementById('ana-orders-count').textContent = orders.length;
+      document.getElementById('ana-revenue').textContent = 'R' + revenue.toFixed(2);
+      document.getElementById('ana-low-stock').textContent = lowStockCount;
+      document.getElementById('ana-stock-value').textContent = 'R' + stockValue.toFixed(2);
+
+      const catGrid = document.getElementById('category-analytics-grid');
+      const realCats = CATEGORIES.filter(c => c !== 'ALL');
+      catGrid.innerHTML = realCats.map(cat => {
+        const items = MENU_ITEMS.filter(i => i.category === cat);
+        const availItems = items.filter(i => {
+          const st = stockMap[i.id] || { available: true, stock_qty: 0 };
+          return st.available !== false && Number(st.stock_qty || 0) > 0;
+        }).length;
+        const units = items.reduce((sum, i) => {
+          const st = stockMap[i.id] || { available: true, stock_qty: 0 };
+          return sum + (st.available === false ? 0 : Math.max(0, Number(st.stock_qty || 0)));
+        }, 0);
+        return `
+          <div class="cat-stat-box">
+            <div>
+              <strong>${cat}</strong>
+              <div class="item-meta">${availItems} of ${items.length} items available</div>
+            </div>
+            <div style="text-align:right;">
+              <strong style="font-size:1.05rem; color:var(--brand);">${units} units</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function refreshAll() {
       const pill = document.getElementById('sync-pill');
       try {
         const { data, error } = await supabaseClient.from('inventory').select('*');
@@ -478,7 +832,7 @@
               stockMap[row.item_id] = { available: avail, stock_qty: avail ? qty : 0 };
             }
           });
-          saveLocalCache();
+          saveStockCache();
           pill.className = 'pill live';
           pill.textContent = '● Live Sync';
         }
@@ -487,24 +841,29 @@
         pill.textContent = '● Offline Cache';
       }
       renderStockBoard();
+      renderKdsPanel();
+      renderAnalyticsPanel();
     }
 
     function subscribeRealtime() {
       try {
         supabaseClient
-          .channel('staff-inventory-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => {
-            refreshStock();
-          })
+          .channel('staff-workspace-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => refreshAll())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => renderKdsPanel())
           .subscribe();
       } catch (e) {}
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      stockMap = initDefaultStockMap();
+      stockMap = initStockMap();
+      auditLog = loadAuditLog();
       renderCategoryTabs();
       renderStockBoard();
-      refreshStock();
+      renderKdsPanel();
+      renderAuditPanel();
+      renderAnalyticsPanel();
+      refreshAll();
       subscribeRealtime();
     });
   </script>
