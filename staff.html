@@ -46,6 +46,7 @@
       background: rgba(255, 255, 255, 0.1); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .pill.live { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(74, 222, 128, 0.28); }
+    .pill.warn { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border-color: rgba(251, 191, 36, 0.38); }
 
     .btn {
       padding: 0.52rem 0.88rem; border-radius: 10px; border: 1px solid var(--border);
@@ -55,7 +56,10 @@
     .btn:hover { background: #f1f5f9; }
     .btn-brand { background: var(--brand-gradient); color: #fff; border: none; }
     .btn-ok { background: var(--ok); color: #fff; border: none; }
+    .btn-warn { background: var(--warn-bg); color: #92400e; border: 1px solid #fde68a; }
+    .btn-warn:hover { background: #fde68a; }
     .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .btn-danger:hover { background: #b91c1c; }
 
     .wrap { max-width: 1200px; margin: 1.25rem auto; padding: 0 1rem; }
 
@@ -95,11 +99,12 @@
       padding: 1rem 1.1rem; box-shadow: var(--shadow); margin-bottom: 1.25rem;
     }
     .toolbar-top { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.9rem; }
-    .toolbar-top input {
-      flex: 1 1 220px; padding: 0.7rem 0.9rem; border-radius: 10px;
-      border: 1px solid var(--border); font-size: 16px; outline: none;
+    .toolbar-top input, .toolbar-top select {
+      padding: 0.7rem 0.9rem; border-radius: 10px;
+      border: 1px solid var(--border); font-size: 16px; outline: none; background: #fff; color: var(--primary);
     }
-    .toolbar-top input:focus { border-color: var(--brand); }
+    .toolbar-top input { flex: 1 1 220px; }
+    .toolbar-top input:focus, .toolbar-top select:focus { border-color: var(--brand); }
     .cat-tabs { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; }
     .cat-tab {
       flex: 0 0 auto; padding: 0.45rem 0.9rem; border-radius: 999px;
@@ -241,17 +246,39 @@
     }
     .stage-pill.ready { background: var(--ok-bg); color: var(--ok); }
     .stage-pill.completed { background: #e2e8f0; color: #334155; }
+    .stage-pill.cancelled { background: var(--danger-bg); color: var(--danger); }
+    .order-times {
+      font-size: 0.72rem; color: var(--muted); background: #fffbeb; border: 1px solid #fde68a;
+      border-radius: 8px; padding: 0.4rem 0.55rem; display: grid; gap: 0.15rem;
+    }
     .order-items { list-style: none; font-size: 0.82rem; background: #f8fafc; padding: 0.55rem 0.65rem; border-radius: 8px; }
     .order-items li { display: flex; justify-content: space-between; padding: 0.2rem 0; border-bottom: 1px dotted var(--border); }
     .order-items li:last-child { border-bottom: none; }
     .order-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
     .order-actions .btn { flex: 1 1 auto; text-align: center; padding: 0.45rem 0.6rem; font-size: 0.76rem; }
 
+    .audit-search-bar {
+      display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;
+    }
+    .audit-search-bar input, .audit-search-bar select {
+      padding: 0.65rem 0.85rem; border-radius: 10px; border: 1px solid var(--border);
+      font-size: 0.9rem; background: #fff; color: var(--primary); outline: none;
+    }
+    .audit-search-bar input { flex: 1 1 240px; }
+    .audit-search-bar input:focus, .audit-search-bar select:focus { border-color: var(--brand); }
+    .audit-section-title {
+      font-size: 0.85rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em;
+      color: var(--muted); margin: 0.85rem 0 0.5rem;
+    }
     .audit-list { display: flex; flex-direction: column; gap: 0.6rem; }
     .audit-row {
       display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
       padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;
       font-size: 0.84rem;
+    }
+    .trace-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 0.9rem; background: #fff;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap;
     }
 
     .category-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
@@ -288,7 +315,7 @@
     </div>
     <div class="header-right">
       <span id="sync-pill" class="pill live">● Syncing Live</span>
-      <button class="btn" onclick="refreshAll()">↻ Refresh</button>
+      <button class="btn" onclick="reloadFullPage()">↻ Refresh</button>
       <a class="btn btn-brand" href="index.html" style="text-decoration:none;">🛒 Storefront</a>
     </div>
   </header>
@@ -322,7 +349,7 @@
         <div class="stat-card">
           <div class="stat-label">Completed Today</div>
           <div id="kds-completed-count" class="stat-val" style="color:var(--primary);">0</div>
-          <div class="stat-sub">Handed over to customers</div>
+          <div id="kds-completed-sub" class="stat-sub">Handed over to customers</div>
         </div>
       </div>
 
@@ -398,9 +425,29 @@
     <section id="panel-audit" class="view-panel">
       <div class="panel-card">
         <div class="panel-header">
-          <h2>📋 Stock & Kitchen Audit Log</h2>
+          <div>
+            <h2>📋 Stock & Kitchen Audit Log</h2>
+            <div class="item-meta">Search lost, stuck, cancelled, or completed orders by Order ID (e.g. DCS-...), phone, or name</div>
+          </div>
           <button class="btn" onclick="clearAuditLog()">Clear Log</button>
         </div>
+
+        <div class="audit-search-bar">
+          <input id="audit-search-input" type="text" placeholder="🔍 Search lost order ID (e.g. DCS-...), customer name, phone, or log..." oninput="renderAuditPanel()" />
+          <select id="audit-stage-filter" onchange="renderAuditPanel()">
+            <option value="ALL">All Order Stages</option>
+            <option value="LOST_OR_STUCK">Lost / Stuck (Received / Preparing)</option>
+            <option value="ready">Ready for Pickup</option>
+            <option value="completed">Completed / Collected</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn" onclick="resetAuditFilters()">Reset</button>
+        </div>
+
+        <div class="audit-section-title">🔎 Order Lookup & Trace</div>
+        <div id="audit-order-trace-list" class="audit-list" style="margin-bottom:1rem;"></div>
+
+        <div class="audit-section-title">📝 Stock & Kitchen Activity Log</div>
         <div id="audit-log-list" class="audit-list"></div>
       </div>
     </section>
@@ -411,12 +458,12 @@
         <div class="stat-card">
           <div class="stat-label">Tracked Orders</div>
           <div id="ana-orders-count" class="stat-val">0</div>
-          <div class="stat-sub">From local & cloud sync</div>
+          <div class="stat-sub">Orders since 07:00 AM</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Order Volume</div>
           <div id="ana-revenue" class="stat-val" style="color:var(--ok);">R0.00</div>
-          <div class="stat-sub">Gross order total</div>
+          <div class="stat-sub">Gross total since 07:00 AM</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Low Stock (&le; 5)</div>
@@ -443,6 +490,7 @@
 
   <script>
     const SHARED_KEY = 'davidsonville_app_state_v15';
+    const ORDER_SEQ_KEY = 'dcs_order_seq';
     const SUPABASE_URL = 'https://qbmszgddepljxqxynyxv.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFibXN6Z2RkZXBsanhxeHlueXh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODUzMzcsImV4cCI6MjEwNjE2MTMzN30.Xn96bQzIKht44_6IYTkXMY6wk3sT2uf2IJtbOhW1WgU';
     const LOCAL_STOCK_KEY = 'dcs_staff_stock_cache_v1';
@@ -496,19 +544,95 @@
 
     let activeMainTab = 'stock';
     let activeCategory = 'ALL';
-    let kdsFilter = 'active';
     let stockMap = {};
     let auditLog = [];
+    let showCompletedOrders = false;
+    let draggedOrderId = null;
+    let _sevenAmTimer = null;
+
+    function getBusinessDayStartMs(refDate = new Date()) {
+      const start = new Date(refDate);
+      start.setHours(7, 0, 0, 0);
+      if (refDate.getTime() < start.getTime()) {
+        start.setDate(start.getDate() - 1);
+      }
+      return start.getTime();
+    }
+
+    function getOrderEventTimeMs(order) {
+      if (!order) return 0;
+      const candidate = order.collected_at || order.completedAt || order.created_at || order.timestamp || order.createdAt;
+      if (!candidate) return 0;
+      if (typeof candidate === 'number') return candidate;
+      const parsed = new Date(candidate).getTime();
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+
+    function isOrderInCurrentBusinessDay(order, cutoffMs = getBusinessDayStartMs()) {
+      const t = getOrderEventTimeMs(order);
+      return t >= cutoffMs;
+    }
+
+    function scheduleNextSevenAmReset() {
+      if (_sevenAmTimer) clearTimeout(_sevenAmTimer);
+      const now = new Date();
+      const nextReset = new Date(now);
+      nextReset.setHours(7, 0, 0, 50);
+      if (now.getTime() >= nextReset.getTime()) {
+        nextReset.setDate(nextReset.getDate() + 1);
+      }
+      const delayMs = Math.max(1000, nextReset.getTime() - now.getTime());
+      _sevenAmTimer = setTimeout(() => {
+        renderKdsPanel();
+        renderAnalyticsPanel();
+        showToast('07:00 AM daily rollover: metrics & completed drawer refreshed');
+        scheduleNextSevenAmReset();
+      }, delayMs);
+    }
+
+    function formatDateTime(val) {
+      if (!val) return '—';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ' ' +
+        d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getCanonicalOrderId(order) {
+      if (!order) return '';
+      if (typeof order === 'string') return order.trim();
+      return String(order.order_id || order.id || '').trim();
+    }
+
+    function formatDisplayOrderId(order) {
+      const raw = getCanonicalOrderId(order);
+      return raw ? raw.toUpperCase() : 'UNKNOWN';
+    }
+
+    function generateNextStaffOrderId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return 'DCS-' + window.crypto.randomUUID();
+      }
+      return 'DCS-' + Date.now();
+    }
 
     function initStockMap() {
       const map = {};
       MENU_ITEMS.forEach(item => {
-        map[item.id] = { available: true, stock_qty: 20 };
+        map[item.id] = { available: true, stock_qty: 20, dirty: false };
       });
       try {
         const cached = JSON.parse(localStorage.getItem(LOCAL_STOCK_KEY) || '{}');
         Object.keys(cached).forEach(k => {
-          if (map[k]) map[k] = { ...map[k], ...cached[k] };
+          if (map[k] && cached[k]) {
+            const qty = Math.max(0, Number(cached[k].stock_qty ?? 0));
+            const avail = cached[k].available !== false && qty > 0;
+            map[k] = {
+              available: avail,
+              stock_qty: avail ? qty : 0,
+              dirty: Boolean(cached[k].dirty)
+            };
+          }
         });
       } catch (e) {}
       return map;
@@ -530,9 +654,9 @@
         text: actionText
       };
       auditLog.unshift(entry);
-      auditLog = auditLog.slice(0, 60);
+      auditLog = auditLog.slice(0, 80);
       try { localStorage.setItem(AUDIT_LOG_KEY, JSON.stringify(auditLog)); } catch (e) {}
-      renderAuditPanel();
+      if (activeMainTab === 'audit') renderAuditPanel();
     }
 
     function clearAuditLog() {
@@ -541,8 +665,22 @@
       renderAuditPanel();
     }
 
+    function resetAuditFilters() {
+      const inp = document.getElementById('audit-search-input');
+      const sel = document.getElementById('audit-stage-filter');
+      if (inp) inp.value = '';
+      if (sel) sel.value = 'ALL';
+      renderAuditPanel();
+    }
+
     function saveStockCache() {
-      try { localStorage.setItem(LOCAL_STOCK_KEY, JSON.stringify(stockMap)); } catch (e) {}
+      try {
+        localStorage.setItem(LOCAL_STOCK_KEY, JSON.stringify(stockMap));
+        // Mirror stock into SHARED_KEY so same-device storefront or reloads see the latest stock immediately
+        const shared = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}');
+        shared.inventory = stockMap;
+        localStorage.setItem(SHARED_KEY, JSON.stringify(shared));
+      } catch (e) {}
     }
 
     function showToast(msg) {
@@ -550,7 +688,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
     }
 
     function switchMainTab(tab) {
@@ -684,17 +822,65 @@
       board.innerHTML = html || '<div class="stat-card" style="text-align:center;">No matching menu items found.</div>';
     }
 
+    async function writeStockToSupabase(itemId, finalAvail, finalQty) {
+      const item = MENU_ITEMS.find(m => m.id === itemId);
+      const basePayload = {
+        item_id: itemId,
+        available: finalAvail,
+        stock_qty: finalQty
+      };
+      const extendedPayload = {
+        ...basePayload,
+        name: item ? item.name : itemId.toUpperCase(),
+        category: item ? item.category : 'Menu',
+        price: item ? item.price : 0,
+        updated_at: new Date().toISOString()
+      };
+
+      // 1. Try UPDATE first (works even if INSERT RLS policy is restricted)
+      const upd = await supabaseClient
+        .from('inventory')
+        .update({ available: finalAvail, stock_qty: finalQty })
+        .eq('item_id', itemId)
+        .select('item_id');
+
+      if (!upd.error && Array.isArray(upd.data) && upd.data.length > 0) {
+        return { ok: true };
+      }
+
+      // 2. If row didn't exist yet or update didn't match, try UPSERT with full metadata
+      let ups = await supabaseClient
+        .from('inventory')
+        .upsert(extendedPayload, { onConflict: 'item_id' })
+        .select('item_id');
+
+      // 3. Fallback UPSERT with minimal columns in case table only has (item_id, available, stock_qty)
+      if (ups.error) {
+        ups = await supabaseClient
+          .from('inventory')
+          .upsert(basePayload, { onConflict: 'item_id' })
+          .select('item_id');
+      }
+
+      if (!ups.error) {
+        return { ok: true };
+      }
+
+      return { ok: false, error: ups.error || upd.error };
+    }
+
     async function persistStockRow(itemId, available, stockQty, logReason) {
       const item = MENU_ITEMS.find(m => m.id === itemId);
       const itemLabel = item ? item.name : itemId.toUpperCase();
       const cleanQty = Math.max(0, parseInt(stockQty, 10) || 0);
       const finalAvail = Boolean(available) && cleanQty > 0;
-      stockMap[itemId] = { available: finalAvail, stock_qty: finalAvail ? cleanQty : 0 };
+      const finalQty = finalAvail ? cleanQty : 0;
+      stockMap[itemId] = { available: finalAvail, stock_qty: finalQty };
       saveStockCache();
       renderStockBoard();
       if (activeMainTab === 'analytics') renderAnalyticsPanel();
 
-      const statusMsg = finalAvail ? `${itemLabel} → ${stockMap[itemId].stock_qty} in stock` : `${itemLabel} → SOLD OUT`;
+      const statusMsg = finalAvail ? `${itemLabel} → ${finalQty} in stock` : `${itemLabel} → SOLD OUT`;
       recordAudit(logReason || statusMsg);
 
       try {
@@ -703,17 +889,34 @@
           .upsert({
             item_id: itemId,
             available: finalAvail,
-            stock_qty: finalAvail ? cleanQty : 0
+            stock_qty: finalQty
           }, { onConflict: 'item_id' });
 
         if (error) {
-          showToast('Saved locally (check Supabase inventory table)');
+          console.error('Inventory write error:', error);
+          showToast('Saved locally (DB write failed)');
         } else {
           showToast(statusMsg);
         }
       } catch (err) {
+        console.error('Inventory network error:', err);
         showToast('Saved locally (network issue)');
       }
+    }
+
+    async function flushDirtyStockToSupabase() {
+      const dirtyIds = Object.keys(stockMap).filter(id => stockMap[id] && stockMap[id].dirty);
+      if (!dirtyIds.length) return;
+      for (const id of dirtyIds) {
+        const st = stockMap[id];
+        const cleanQty = st.available === false ? 0 : Math.max(0, Number(st.stock_qty || 0));
+        const finalAvail = Boolean(st.available) && cleanQty > 0;
+        const res = await writeStockToSupabase(id, finalAvail, finalAvail ? cleanQty : 0);
+        if (res.ok) {
+          stockMap[id] = { available: finalAvail, stock_qty: finalAvail ? cleanQty : 0, dirty: false };
+        }
+      }
+      saveStockCache();
     }
 
     function adjustQty(itemId, delta) {
@@ -727,17 +930,23 @@
       persistStockRow(itemId, nextQty > 0, nextQty);
     }
 
-    function saveItemStock(itemId) {
+    function reloadFullPage() {
+      window.location.reload();
+    }
+
+    async function saveItemStock(itemId) {
       const input = document.getElementById('qty-' + itemId);
       const nextQty = Math.max(0, parseInt(input ? input.value : 0, 10) || 0);
-      persistStockRow(itemId, nextQty > 0, nextQty);
+      await persistStockRow(itemId, nextQty > 0, nextQty);
     }
 
     function toggleItemStatus(itemId) {
       const current = stockMap[itemId] || { available: true, stock_qty: 0 };
+      const inputEl = document.getElementById('qty-' + itemId);
+      const typedQty = inputEl ? Math.max(0, parseInt(inputEl.value, 10) || 0) : 0;
       const currentlySoldOut = (current.available === false) || (Number(current.stock_qty || 0) <= 0);
       if (currentlySoldOut) {
-        const restoredQty = Math.max(10, Number(current.stock_qty) || 10);
+        const restoredQty = typedQty > 0 ? typedQty : 10;
         persistStockRow(itemId, true, restoredQty);
       } else {
         persistStockRow(itemId, false, 0);
@@ -750,8 +959,9 @@
       const qty = makeAvailable ? Math.max(1, parseInt(input ? input.value : 20, 10) || 20) : 0;
       const targets = MENU_ITEMS.filter(i => i.category === category);
       for (const item of targets) {
-        await persistStockRow(item.id, makeAvailable, qty, `${category}: ${makeAvailable ? 'set to ' + qty + ' units' : 'marked SOLD OUT'}`);
+        await persistStockRow(item.id, makeAvailable, qty, `${category}: ${makeAvailable ? 'set to ' + qty + ' units' : 'marked SOLD OUT'}`, true);
       }
+      showToast(`${category}: ${makeAvailable ? 'all set to ' + qty + ' units' : 'marked SOLD OUT'}`);
     }
 
     async function setAllInView(makeAvailable) {
@@ -761,8 +971,9 @@
         (!q || i.name.toLowerCase().includes(q) || i.id.toLowerCase().includes(q) || i.category.toLowerCase().includes(q))
       );
       for (const item of targets) {
-        await persistStockRow(item.id, makeAvailable, makeAvailable ? 20 : 0);
+        await persistStockRow(item.id, makeAvailable, makeAvailable ? 20 : 0, null, true);
       }
+      showToast(`${targets.length} items ${makeAvailable ? 'set to 20 units' : 'marked SOLD OUT'}`);
     }
 
     function getOrdersList() {
@@ -788,40 +999,12 @@
       { key: 'ready', label: '✅ Ready for Pickup' }
     ];
 
-    let showCompletedOrders = false;
-    let draggedOrderId = null;
-
-    function formatDisplayOrderId(order) {
-      if (order && order.displayCode && /^DCS-[A-Z0-9]{4}$/i.test(String(order.displayCode))) {
-        return String(order.displayCode).toUpperCase();
-      }
-      const raw = String((order && order.id) || '').trim();
-      if (/^DCS-[A-Z0-9]{4}$/i.test(raw)) return raw.toUpperCase();
-
-      // Deterministic realistic code like DCS-A801 from any raw ID/timestamp/UUID
-      let hash = 0;
-      for (let i = 0; i < raw.length; i++) {
-        hash = ((hash << 5) - hash + raw.charCodeAt(i)) | 0;
-      }
-      const abs = Math.abs(hash);
-      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-      const letter = letters[abs % letters.length];
-      const num = String(100 + (abs % 900)).padStart(3, '0');
-      return `DCS-${letter}${num}`;
-    }
-
-    function generateRealisticOrderId() {
-      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-      const letter = letters[Math.floor(Math.random() * letters.length)];
-      const num = Math.floor(100 + Math.random() * 900);
-      return `DCS-${letter}${num}`;
-    }
-
     function normalizeStage(raw) {
-      const s = String(raw || 'received').toLowerCase().trim();
-      if (s === 'preparing' || s === 'cooking' || s === 'in-progress') return 'preparing';
-      if (s === 'ready' || s === 'pickup' || s === 'ready-for-pickup') return 'ready';
+      const s = String(raw || 'received').toLowerCase().trim().replace(/_/g, '-');
+      if (s === 'preparing' || s === 'kitchen-prep' || s === 'cooking' || s === 'in-progress') return 'preparing';
+      if (s === 'ready' || s === 'ready-for-pick-up' || s === 'ready-for-pickup' || s === 'pickup') return 'ready';
       if (s === 'completed' || s === 'order-completed' || s === 'done' || s === 'delivered') return 'completed';
+      if (s === 'cancelled' || s === 'failed') return 'cancelled';
       return 'received';
     }
 
@@ -866,47 +1049,161 @@
       if (id) updateOrderStage(id, targetStage);
     }
 
+    async function syncOrdersFromSupabase() {
+      try {
+        const { data, error } = await supabaseClient
+          .from('orders')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          const existingByKey = new Map();
+          getOrdersList().forEach(o => {
+            const k = getCanonicalOrderId(o);
+            if (k) existingByKey.set(k, o);
+          });
+
+          const mapped = data.map(row => {
+            const rawId = getCanonicalOrderId(row);
+            const prev = existingByKey.get(rawId) || {};
+            const st = normalizeStage(row.stage || row.status);
+            const createdIso = row.created_at || prev.created_at || null;
+            const collectedIso = row.collected_at || row.completed_at || prev.collected_at || null;
+            return {
+              ...prev,
+              id: rawId,
+              order_id: rawId,
+              clientName: row.customer_name || prev.clientName || 'Customer',
+              phone: row.phone || prev.phone || '',
+              date: createdIso ? new Date(createdIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (prev.date || ''),
+              timestamp: createdIso ? new Date(createdIso).getTime() : (prev.timestamp || Date.now()),
+              created_at: createdIso,
+              collected_at: collectedIso,
+              completedAt: collectedIso ? new Date(collectedIso).getTime() : prev.completedAt,
+              items: parseItemsSafe(row.items || prev.items),
+              instructions: row.notes || prev.instructions || '',
+              total: Number(row.total ?? prev.total ?? 0),
+              stage: st,
+              status: st,
+              archived: Boolean(row.archived)
+            };
+          });
+
+          saveOrdersList(mapped);
+          renderKdsPanel();
+          if (activeMainTab === 'audit') renderAuditPanel();
+          if (activeMainTab === 'analytics') renderAnalyticsPanel();
+        }
+      } catch (e) {
+        console.error('Supabase orders sync error:', e);
+      }
+    }
+
     async function updateOrderStage(orderId, nextStage) {
       const orders = getOrdersList();
       const nowMs = Date.now();
-      let codeLabel = String(orderId);
+      const nowIso = new Date(nowMs).toISOString();
+      const targetKey = String(orderId || '').trim();
+      let dbRowId = targetKey;
+      let displayLabel = targetKey.toUpperCase();
+      let collectedTimestamp = null;
 
       const updated = orders.map(o => {
-        if (String(o.id) !== String(orderId)) return o;
-        codeLabel = formatDisplayOrderId(o);
+        const rawId = getCanonicalOrderId(o);
+        if (rawId !== targetKey && rawId.toLowerCase() !== targetKey.toLowerCase()) return o;
+        dbRowId = rawId;
+        displayLabel = formatDisplayOrderId(o);
         const createdAt = Number(o.createdAt || o.timestamp || (nowMs - 8 * 60000));
         const prepMinutes = (nextStage === 'ready' || nextStage === 'completed')
           ? Math.max(1, Math.min(90, Math.round((nowMs - createdAt) / 60000)))
           : o.prepMinutes;
+        const nextCollectedAt = nextStage === 'completed'
+          ? (o.collected_at || nowIso)
+          : (nextStage === 'ready' || nextStage === 'preparing' || nextStage === 'received' || nextStage === 'cancelled' ? null : o.collected_at);
+        collectedTimestamp = nextCollectedAt;
         return {
           ...o,
+          id: rawId,
+          order_id: rawId,
           stage: nextStage,
           status: nextStage,
           createdAt,
-          completedAt: nextStage === 'completed' ? nowMs : o.completedAt,
+          collected_at: nextCollectedAt,
+          completedAt: nextCollectedAt ? new Date(nextCollectedAt).getTime() : null,
           prepMinutes
         };
       });
 
       saveOrdersList(updated);
       renderKdsPanel();
+      if (activeMainTab === 'audit') renderAuditPanel();
       if (activeMainTab === 'analytics') renderAnalyticsPanel();
-      recordAudit(`Order ${codeLabel} → ${nextStage.toUpperCase()}`);
-      showToast(`Order ${codeLabel} moved to ${nextStage.toUpperCase()}`);
+      const timeNote = nextStage === 'completed' && collectedTimestamp ? ` • Collected ${formatDateTime(collectedTimestamp)}` : '';
+      recordAudit(`Order #${displayLabel} → ${nextStage.toUpperCase()}${timeNote}`);
+      showToast(`Order #${displayLabel} moved to ${nextStage.toUpperCase()}`);
+
       try {
-        await supabaseClient.from('orders').update({ stage: nextStage, status: nextStage }).eq('id', orderId);
+        const payload = { stage: nextStage, status: nextStage, collected_at: collectedTimestamp };
+        let { error } = await supabaseClient.from('orders').update(payload).eq('id', dbRowId);
+        if (error && String(error.message || '').toLowerCase().includes('collected_at')) {
+          await supabaseClient.from('orders').update({ stage: nextStage, status: nextStage }).eq('id', dbRowId);
+        }
       } catch (e) {}
     }
 
-    function addDemoKdsOrder() {
+    async function cancelOrderFromAudit(orderId) {
+      const targetKey = String(orderId || '').trim();
+      if (!targetKey) return;
+      const confirmed = window.confirm(`Cancel order #${targetKey.toUpperCase()}?\n\nThis will mark it as CANCELLED and exclude it from active KDS & today's revenue while keeping it in the database.`);
+      if (!confirmed) return;
+      await updateOrderStage(targetKey, 'cancelled');
+    }
+
+    async function deleteOrderFromAudit(orderId) {
+      const targetKey = String(orderId || '').trim();
+      if (!targetKey) return;
+      const confirmed = window.confirm(`PERMANENTLY DELETE order #${targetKey.toUpperCase()}?\n\nThis removes the order from the database and local cache completely. This cannot be undone.`);
+      if (!confirmed) return;
+
       const orders = getOrdersList();
-      const id = generateRealisticOrderId();
-      orders.unshift({
+      let dbRowId = targetKey;
+      const remaining = orders.filter(o => {
+        const rawId = getCanonicalOrderId(o);
+        const match = rawId === targetKey || rawId.toLowerCase() === targetKey.toLowerCase();
+        if (match) dbRowId = rawId;
+        return !match;
+      });
+
+      saveOrdersList(remaining);
+      renderKdsPanel();
+      renderAuditPanel();
+      renderAnalyticsPanel();
+      recordAudit(`Order #${dbRowId.toUpperCase()} → DELETED PERMANENTLY`);
+      showToast(`Order #${dbRowId.toUpperCase()} deleted`);
+
+      try {
+        const { error } = await supabaseClient.from('orders').delete().eq('id', dbRowId);
+        if (error) {
+          console.error('Supabase delete order error:', error);
+          showToast('Deleted locally (check Supabase delete policy)');
+        }
+      } catch (e) {
+        console.error('Network delete order error:', e);
+      }
+    }
+
+    async function addDemoKdsOrder() {
+      const orders = getOrdersList();
+      const id = generateNextStaffOrderId();
+      const nowMs = Date.now();
+      const ticket = {
         id,
-        displayCode: id,
+        order_id: id,
         clientName: 'Walk-in Customer',
-        date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        createdAt: Date.now() - 4 * 60000,
+        phone: '',
+        date: new Date(nowMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        timestamp: nowMs,
+        created_at: new Date(nowMs).toISOString(),
+        collected_at: null,
         stage: 'received',
         status: 'received',
         total: 65,
@@ -914,46 +1211,66 @@
           { name: '¼ CHICKEN & CHIPS', qty: 1, price: 45 },
           { name: 'MEDIUM CHIPS', qty: 1, price: 20 }
         ]
-      });
+      };
+      orders.unshift(ticket);
       saveOrdersList(orders);
       renderKdsPanel();
-      recordAudit(`New ticket ${id}`);
+      recordAudit(`New ticket ${id} created`);
+      try {
+        await supabaseClient.from('orders').upsert({
+          id,
+          customer_name: ticket.clientName,
+          phone: '',
+          items: JSON.stringify(ticket.items),
+          total: ticket.total,
+          stage: 'received',
+          status: 'received',
+          created_at: ticket.created_at
+        });
+      } catch (e) {}
     }
 
     function buildOrderTicketHtml(o) {
       const st = normalizeStage(o.stage || o.status);
+      const rawId = getCanonicalOrderId(o);
       const displayId = formatDisplayOrderId(o);
       const items = parseItemsSafe(o.items);
       const orderTotal = Number(o.total || items.reduce((s, it) => s + (Number(it.qty || 1) * Number(it.price || 0)), 0));
+      const purchasedStr = formatDateTime(o.timestamp || o.created_at);
+      const collectedStr = o.collected_at || o.completedAt ? formatDateTime(o.collected_at || o.completedAt) : 'Pending collection';
       let actionBtns = '';
 
       if (st === 'received') {
-        actionBtns = `<button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'preparing')">Start Preparing →</button>`;
+        actionBtns = `<button class="btn btn-brand" onclick="updateOrderStage('${rawId}', 'preparing')">Start Preparing →</button>`;
       } else if (st === 'preparing') {
         actionBtns = `
-          <button class="btn" onclick="updateOrderStage('${o.id}', 'received')">← Back</button>
-          <button class="btn btn-ok" onclick="updateOrderStage('${o.id}', 'ready')">Mark Ready →</button>
+          <button class="btn" onclick="updateOrderStage('${rawId}', 'received')">← Back</button>
+          <button class="btn btn-ok" onclick="updateOrderStage('${rawId}', 'ready')">Mark Ready →</button>
         `;
       } else if (st === 'ready') {
         actionBtns = `
-          <button class="btn" onclick="updateOrderStage('${o.id}', 'preparing')">← Prep</button>
-          <button class="btn btn-brand" onclick="updateOrderStage('${o.id}', 'completed')">Complete ✓</button>
+          <button class="btn" onclick="updateOrderStage('${rawId}', 'preparing')">← Prep</button>
+          <button class="btn btn-brand" onclick="updateOrderStage('${rawId}', 'completed')">Complete ✓</button>
         `;
       } else {
-        actionBtns = `<button class="btn" onclick="updateOrderStage('${o.id}', 'ready')">↺ Reopen Ticket</button>`;
+        actionBtns = `<button class="btn" onclick="updateOrderStage('${rawId}', 'ready')">↺ Reopen Ticket</button>`;
       }
 
       return `
-        <div class="order-card" draggable="true" ondragstart="onCardDragStart(event, '${o.id}')">
+        <div class="order-card" draggable="true" ondragstart="onCardDragStart(event, '${rawId}')">
           <div>
             <div class="order-top">
               <div>
-                <div class="order-code">${displayId}</div>
-                <div class="item-meta">${o.clientName || o.customer_name || 'Customer'} • ${o.date || ''}</div>
+                <div class="order-code">#${displayId}</div>
+                <div class="item-meta">${o.clientName || o.customer_name || 'Customer'}${o.phone ? ' • ' + o.phone : ''}</div>
               </div>
               <span class="stage-pill ${st}">${st}</span>
             </div>
-            <ul class="order-items" style="margin-top:0.6rem;">
+            <div class="order-times" style="margin-top:0.5rem;">
+              <div><strong>Purchased:</strong> ${purchasedStr}</div>
+              <div><strong>Collected:</strong> ${collectedStr}</div>
+            </div>
+            <ul class="order-items" style="margin-top:0.55rem;">
               ${items.map(it => `<li><span><strong>${it.qty || 1}x</strong> ${it.name || it.title || 'Item'}</span><span>R${Number((it.qty || 1) * (it.price || 0)).toFixed(2)}</span></li>`).join('')}
             </ul>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.45rem; font-size:0.8rem;">
@@ -969,23 +1286,37 @@
     function renderKdsPanel() {
       const board = document.getElementById('kds-kanban-board');
       const orders = getOrdersList();
+      const cutoffMs = getBusinessDayStartMs();
 
-      // Calculate Revenue Today & Avg Prep Time
-      const revenueToday = orders.reduce((sum, o) => {
+      // Current 07:00 AM business-day orders (excludes cancelled orders from revenue)
+      const todaysOrders = orders.filter(o => {
+        const st = normalizeStage(o.stage || o.status);
+        return st !== 'cancelled' && isOrderInCurrentBusinessDay(o, cutoffMs);
+      });
+
+      const revenueToday = todaysOrders.reduce((sum, o) => {
         const items = parseItemsSafe(o.items);
         const val = Number(o.total || items.reduce((s, it) => s + (Number(it.qty || 1) * Number(it.price || 0)), 0));
         return sum + (isNaN(val) ? 0 : val);
       }, 0);
 
-      const prepSamples = orders
+      const prepSamples = todaysOrders
         .map(o => Number(o.prepMinutes || o.prep_time))
         .filter(m => !isNaN(m) && m > 0);
       const avgPrep = prepSamples.length
         ? Math.round(prepSamples.reduce((a, b) => a + b, 0) / prepSamples.length)
         : 12;
 
-      const completedOrders = orders.filter(o => normalizeStage(o.stage || o.status) === 'completed');
-      const activeOrdersCount = orders.length - completedOrders.length;
+      // Only show completed orders from the current 07:00 AM business window (older ones remain in DB & Audit search)
+      const completedTodayOrders = orders.filter(o =>
+        normalizeStage(o.stage || o.status) === 'completed' &&
+        isOrderInCurrentBusinessDay(o, cutoffMs)
+      );
+
+      const activeOrdersCount = orders.filter(o => {
+        const st = normalizeStage(o.stage || o.status);
+        return st !== 'completed' && st !== 'cancelled';
+      }).length;
 
       const revEl = document.getElementById('kds-revenue-today');
       const revSubEl = document.getElementById('kds-revenue-sub');
@@ -994,12 +1325,11 @@
       const compEl = document.getElementById('kds-completed-count');
 
       if (revEl) revEl.textContent = 'R' + revenueToday.toFixed(2);
-      if (revSubEl) revSubEl.textContent = `${orders.length} order${orders.length === 1 ? '' : 's'} tracked`;
+      if (revSubEl) revSubEl.textContent = `${todaysOrders.length} order${todaysOrders.length === 1 ? '' : 's'} since 07:00 AM`;
       if (prepEl) prepEl.textContent = `${avgPrep} mins`;
       if (activeEl) activeEl.textContent = activeOrdersCount;
-      if (compEl) compEl.textContent = completedOrders.length;
+      if (compEl) compEl.textContent = completedTodayOrders.length;
 
-      // Render 3 active Kanban columns
       board.innerHTML = ACTIVE_KANBAN_COLUMNS.map(col => {
         const colOrders = orders.filter(o => normalizeStage(o.stage || o.status) === col.key);
         return `
@@ -1022,48 +1352,121 @@
         `;
       }).join('');
 
-      // Render collapsible Completed Orders dropdown
       const badgeEl = document.getElementById('completed-drawer-badge');
       const chevronEl = document.getElementById('completed-drawer-chevron');
       const topBtnEl = document.getElementById('btn-toggle-completed-top');
       const bodyEl = document.getElementById('completed-drawer-body');
 
-      if (badgeEl) badgeEl.textContent = completedOrders.length;
+      if (badgeEl) badgeEl.textContent = completedTodayOrders.length;
       if (chevronEl) {
         chevronEl.textContent = showCompletedOrders
           ? '▴ Hide Completed'
-          : `▾ Show Completed (${completedOrders.length})`;
+          : `▾ Show Completed (${completedTodayOrders.length})`;
       }
       if (topBtnEl) {
         topBtnEl.textContent = showCompletedOrders
-          ? `▴ Hide Completed (${completedOrders.length})`
-          : `▾ Show Completed (${completedOrders.length})`;
+          ? `▴ Hide Completed (${completedTodayOrders.length})`
+          : `▾ Show Completed (${completedTodayOrders.length})`;
       }
       if (bodyEl) {
         bodyEl.classList.toggle('collapsed', !showCompletedOrders);
-        bodyEl.innerHTML = completedOrders.length
-          ? completedOrders.map(buildOrderTicketHtml).join('')
-          : '<div style="grid-column:1/-1; text-align:center; color:var(--muted); font-size:0.85rem; padding:0.75rem;">No completed orders yet. Drag a ticket here or tap Complete ✓ to archive it.</div>';
+        bodyEl.innerHTML = completedTodayOrders.length
+          ? completedTodayOrders.map(buildOrderTicketHtml).join('')
+          : '<div style="grid-column:1/-1; text-align:center; color:var(--muted); font-size:0.85rem; padding:0.75rem;">No completed orders since 07:00 AM. Older completed orders remain searchable in the Audit tab for receipt recovery.</div>';
       }
     }
 
     function renderAuditPanel() {
-      const el = document.getElementById('audit-log-list');
-      if (!auditLog.length) {
-        el.innerHTML = '<div style="color:var(--muted); font-size:0.88rem;">No stock or kitchen changes recorded yet.</div>';
-        return;
+      const traceEl = document.getElementById('audit-order-trace-list');
+      const logEl = document.getElementById('audit-log-list');
+      const query = (document.getElementById('audit-search-input')?.value || '').trim().toLowerCase();
+      const stageFilter = document.getElementById('audit-stage-filter')?.value || 'ALL';
+
+      const orders = getOrdersList();
+      const matchedOrders = orders.filter(o => {
+        const st = normalizeStage(o.stage || o.status);
+        if (stageFilter === 'LOST_OR_STUCK' && st !== 'received' && st !== 'preparing') return false;
+        if (stageFilter !== 'ALL' && stageFilter !== 'LOST_OR_STUCK' && st !== stageFilter) return false;
+
+        if (!query) return true;
+        const oid = formatDisplayOrderId(o).toLowerCase();
+        const cust = String(o.clientName || o.customer_name || '').toLowerCase();
+        const phone = String(o.phone || '').toLowerCase();
+        const itemsText = parseItemsSafe(o.items).map(it => `${it.name || ''} ${it.title || ''}`).join(' ').toLowerCase();
+        return oid.includes(query) || cust.includes(query) || phone.includes(query) || st.includes(query) || itemsText.includes(query);
+      });
+
+      if (traceEl) {
+        if (!matchedOrders.length) {
+          traceEl.innerHTML = `<div class="audit-row" style="color:var(--muted);">No matching orders found for "${query || stageFilter}".</div>`;
+        } else {
+          traceEl.innerHTML = matchedOrders.slice(0, 25).map(o => {
+            const rawId = getCanonicalOrderId(o);
+            const oid = formatDisplayOrderId(o);
+            const st = normalizeStage(o.stage || o.status);
+            const purchasedStr = formatDateTime(o.timestamp || o.created_at);
+            const collectedStr = o.collected_at || o.completedAt ? formatDateTime(o.collected_at || o.completedAt) : 'Pending collection';
+            const itemsSummary = parseItemsSafe(o.items).map(it => `${it.qty || 1}x ${it.name || it.title || 'Item'}`).join(', ');
+            const isStuck = st === 'received' || st === 'preparing';
+
+            return `
+              <div class="trace-card" style="${isStuck ? 'border-color:#fde68a; background:#fffbeb;' : ''}">
+                <div>
+                  <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                    <span class="order-code">#${oid}</span>
+                    <span class="stage-pill ${st}">${st}</span>
+                    ${o.archived ? '<span class="pill" style="background:#e2e8f0; color:#334155; border:none;">Hidden in Customer History</span>' : ''}
+                  </div>
+                  <div class="item-meta" style="margin-top:0.3rem;">
+                    <strong>${o.clientName || o.customer_name || 'Customer'}</strong>${o.phone ? ' • ' + o.phone : ''} • <strong>R${Number(o.total || 0).toFixed(2)}</strong>
+                  </div>
+                  <div class="item-meta" style="margin-top:0.2rem;">
+                    Purchased: <strong>${purchasedStr}</strong> • Collected: <strong>${collectedStr}</strong>
+                  </div>
+                  <div class="item-meta" style="margin-top:0.2rem;">Items: ${itemsSummary || '—'}</div>
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                  ${st !== 'completed' && st !== 'cancelled' ? `<button class="btn btn-ok" onclick="updateOrderStage('${rawId}', 'completed')">Mark Collected ✓</button>` : ''}
+                  ${st !== 'cancelled' ? `<button class="btn btn-warn" onclick="cancelOrderFromAudit('${rawId}')">Cancel</button>` : ''}
+                  <button class="btn btn-danger" onclick="deleteOrderFromAudit('${rawId}')">Delete</button>
+                  <button class="btn" onclick="switchMainTab('kds')">View KDS</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
-      el.innerHTML = auditLog.map(row => `
-        <div class="audit-row">
-          <span><strong>${row.text}</strong></span>
-          <span class="pill" style="background:#e2e8f0; color:var(--primary); border:none;">${row.time}</span>
-        </div>
-      `).join('');
+
+      if (logEl) {
+        const filteredLogs = query
+          ? auditLog.filter(row => String(row.text || '').toLowerCase().includes(query) || String(row.time || '').toLowerCase().includes(query))
+          : auditLog;
+
+        if (!filteredLogs.length) {
+          logEl.innerHTML = '<div style="color:var(--muted); font-size:0.88rem;">No matching stock or kitchen audit entries.</div>';
+        } else {
+          logEl.innerHTML = filteredLogs.map(row => `
+            <div class="audit-row">
+              <span><strong>${row.text}</strong></span>
+              <span class="pill" style="background:#e2e8f0; color:var(--primary); border:none;">${row.time}</span>
+            </div>
+          `).join('');
+        }
+      }
     }
 
     function renderAnalyticsPanel() {
       const orders = getOrdersList();
-      const revenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cutoffMs = getBusinessDayStartMs();
+      const todaysOrders = orders.filter(o => {
+        const st = normalizeStage(o.stage || o.status);
+        return st !== 'cancelled' && isOrderInCurrentBusinessDay(o, cutoffMs);
+      });
+      const revenue = todaysOrders.reduce((s, o) => {
+        const items = parseItemsSafe(o.items);
+        const val = Number(o.total || items.reduce((acc, it) => acc + (Number(it.qty || 1) * Number(it.price || 0)), 0));
+        return s + (isNaN(val) ? 0 : val);
+      }, 0);
       let lowStockCount = 0;
       let stockValue = 0;
 
@@ -1075,7 +1478,7 @@
         if (avail) stockValue += qty * Number(item.price || 0);
       });
 
-      document.getElementById('ana-orders-count').textContent = orders.length;
+      document.getElementById('ana-orders-count').textContent = todaysOrders.length;
       document.getElementById('ana-revenue').textContent = 'R' + revenue.toFixed(2);
       document.getElementById('ana-low-stock').textContent = lowStockCount;
       document.getElementById('ana-stock-value').textContent = 'R' + stockValue.toFixed(2);
@@ -1108,24 +1511,36 @@
 
     async function refreshAll() {
       const pill = document.getElementById('sync-pill');
+      // First push any local stock edits that haven't confirmed in Supabase yet
+      await flushDirtyStockToSupabase();
+
       try {
         const { data, error } = await supabaseClient.from('inventory').select('*');
         if (!error && Array.isArray(data)) {
           data.forEach(row => {
             if (row && row.item_id && stockMap[row.item_id]) {
+              // Never overwrite an item that has an un-synced local edit
+              if (stockMap[row.item_id].dirty) return;
               const qty = Math.max(0, Number(row.stock_qty ?? 0));
               const avail = row.available !== false && qty > 0;
-              stockMap[row.item_id] = { available: avail, stock_qty: avail ? qty : 0 };
+              stockMap[row.item_id] = { available: avail, stock_qty: avail ? qty : 0, dirty: false };
             }
           });
           saveStockCache();
-          pill.className = 'pill live';
-          pill.textContent = '● Live Sync';
+          const hasDirty = Object.values(stockMap).some(s => s && s.dirty);
+          if (hasDirty) {
+            pill.className = 'pill warn';
+            pill.textContent = '● Local Override (DB Blocked)';
+          } else {
+            pill.className = 'pill live';
+            pill.textContent = '● Live Sync';
+          }
         }
       } catch (e) {
         pill.className = 'pill';
         pill.textContent = '● Offline Cache';
       }
+      await syncOrdersFromSupabase();
       renderStockBoard();
       renderKdsPanel();
       renderAnalyticsPanel();
@@ -1136,7 +1551,7 @@
         supabaseClient
           .channel('staff-workspace-live')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => refreshAll())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => renderKdsPanel())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => syncOrdersFromSupabase())
           .subscribe();
       } catch (e) {}
     }
@@ -1151,6 +1566,7 @@
       renderAnalyticsPanel();
       refreshAll();
       subscribeRealtime();
+      scheduleNextSevenAmReset();
     });
   </script>
 </body>
