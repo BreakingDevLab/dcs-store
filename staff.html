@@ -315,6 +315,7 @@
     </div>
     <div class="header-right">
       <span id="sync-pill" class="pill live">● Syncing Live</span>
+      <button id="sound-toggle-btn" class="btn" onclick="toggleOrderChime()">🔔 Chime: ON</button>
       <button class="btn" onclick="reloadFullPage()">↻ Refresh</button>
       <a class="btn btn-brand" href="index.html" style="text-decoration:none;">🛒 Storefront</a>
     </div>
@@ -1089,6 +1090,7 @@
           });
 
           saveOrdersList(mapped);
+          checkForNewOrders(mapped, false);
           renderKdsPanel();
           if (activeMainTab === 'audit') renderAuditPanel();
           if (activeMainTab === 'analytics') renderAnalyticsPanel();
@@ -1216,6 +1218,7 @@
       saveOrdersList(orders);
       renderKdsPanel();
       recordAudit(`New ticket ${id} created`);
+      playNewOrderChime(id);
       try {
         await supabaseClient.from('orders').upsert({
           id,
@@ -1546,17 +1549,147 @@
       renderAnalyticsPanel();
     }
 
+    const CHIME_PREF_KEY = 'dcs_staff_chime_enabled_v1';
+    const SEEN_ORDERS_KEY = 'dcs_staff_seen_order_ids_v1';
+    let chimeEnabled = localStorage.getItem(CHIME_PREF_KEY) !== 'false';
+    let seenOrderIds = new Set();
+    let audioCtx = null;
+
+    function loadSeenOrderIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SEEN_ORDERS_KEY) || '[]');
+        if (Array.isArray(arr)) seenOrderIds = new Set(arr);
+      } catch (e) {}
+    }
+
+    function saveSeenOrderIds() {
+      try {
+        localStorage.setItem(SEEN_ORDERS_KEY, JSON.stringify(Array.from(seenOrderIds).slice(-250)));
+      } catch (e) {}
+    }
+
+    function updateChimeButton() {
+      const btn = document.getElementById('sound-toggle-btn');
+      if (!btn) return;
+      btn.textContent = chimeEnabled ? '🔔 Chime: ON' : '🔕 Chime: OFF';
+      btn.classList.toggle('btn-warn', !chimeEnabled);
+    }
+
+    function getAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playChimeNotes(notes) {
+      if (!chimeEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const startAt = ctx.currentTime + 0.02;
+        notes.forEach(({ freq, delay, duration, peak }) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startAt + delay);
+
+          gain.gain.setValueAtTime(0.0001, startAt + delay);
+          gain.gain.exponentialRampToValueAtTime(peak || 0.24, startAt + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startAt + delay);
+          osc.stop(startAt + delay + duration + 0.03);
+        });
+      } catch (e) {}
+    }
+
+    function playNewOrderChime(orderId) {
+      playChimeNotes([
+        { freq: 1046.5, delay: 0.00, duration: 0.28, peak: 0.25 },
+        { freq: 1567.98, delay: 0.14, duration: 0.36, peak: 0.22 },
+        { freq: 1046.5, delay: 0.42, duration: 0.28, peak: 0.25 },
+        { freq: 1567.98, delay: 0.56, duration: 0.45, peak: 0.24 }
+      ]);
+      if (orderId) {
+        showToast(`🔔 New order #${String(orderId).toUpperCase()}`);
+      }
+    }
+
+    function toggleOrderChime() {
+      chimeEnabled = !chimeEnabled;
+      try { localStorage.setItem(CHIME_PREF_KEY, String(chimeEnabled)); } catch (e) {}
+      updateChimeButton();
+      if (chimeEnabled) {
+        getAudioContext();
+        playChimeNotes([
+          { freq: 1046.5, delay: 0.00, duration: 0.22, peak: 0.2 },
+          { freq: 1567.98, delay: 0.12, duration: 0.30, peak: 0.18 }
+        ]);
+        showToast('Order chime enabled');
+      } else {
+        showToast('Order chime muted');
+      }
+    }
+
+    function checkForNewOrders(ordersList, isInitialSync = false) {
+      const currentIds = ordersList
+        .map(o => getCanonicalOrderId(o))
+        .filter(Boolean);
+
+      if (isInitialSync && seenOrderIds.size === 0) {
+        currentIds.forEach(id => seenOrderIds.add(id));
+        saveSeenOrderIds();
+        return;
+      }
+
+      const freshOrders = ordersList.filter(o => {
+        const id = getCanonicalOrderId(o);
+        if (!id || seenOrderIds.has(id)) return false;
+        const st = normalizeStage(o.stage || o.status);
+        return st !== 'completed' && st !== 'cancelled';
+      });
+
+      currentIds.forEach(id => seenOrderIds.add(id));
+      saveSeenOrderIds();
+
+      if (freshOrders.length > 0) {
+        const latest = freshOrders[0];
+        playNewOrderChime(formatDisplayOrderId(latest));
+      }
+    }
+
     function subscribeRealtime() {
       try {
         supabaseClient
           .channel('staff-workspace-live')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory' }, () => refreshAll())
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => syncOrdersFromSupabase())
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+            const newId = payload && payload.new ? getCanonicalOrderId(payload.new) : '';
+            if (newId && !seenOrderIds.has(newId)) {
+              seenOrderIds.add(newId);
+              saveSeenOrderIds();
+              playNewOrderChime(newId);
+            }
+            syncOrdersFromSupabase();
+          })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => syncOrdersFromSupabase())
+          .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders' }, () => syncOrdersFromSupabase())
           .subscribe();
       } catch (e) {}
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      loadSeenOrderIds();
+      updateChimeButton();
+      const unlockAudio = () => { getAudioContext(); };
+      window.addEventListener('pointerdown', unlockAudio, { passive: true });
+      window.addEventListener('keydown', unlockAudio, { passive: true });
       stockMap = initStockMap();
       auditLog = loadAuditLog();
       renderCategoryTabs();
